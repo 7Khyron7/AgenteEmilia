@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3634">
+<title>Agente Emilia &amp; Cucho · Agencia 005</title>
+<meta name="description" content="Investiga misterios con Emilia y Cucho. Aventura gráfica educativa para 10 a 12 años: Academia 005 y misión El cuaderno desaparecido.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Agencia 005">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./assets/icon-180.png">
+<link rel="icon" type="image/png" href="./assets/icon-192.png">
+<link rel="preload" href="./assets/fonts/baloo2-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./styles-050.css">
+<link rel="modulepreload" href="./js/main.js">
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<header class="top" id="top">
+  <div class="top__in">
+    <a class="brand" href="./" aria-label="Agencia 005, inicio">
+      <img class="brand__mark" src="./assets/icon-192.png" alt="" width="36" height="36">
+      <span class="brand__name">Agencia 005<small>Emilia &amp; Cucho</small></span>
+    </a>
+    <div class="top__tools">
+      <button type="button" class="xp" id="xpBtn" data-action="go" data-arg="progreso"><span id="xpVal">0 XP</span><small id="lvl">Nivel 1</small></button>
+      <button type="button" class="iconbtn iconbtn--nb" id="nbBtn" data-action="notebook"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,44H160a43.86,43.86,0,0,0-32,13.85A43.86,43.86,0,0,0,96,44H24A12,12,0,0,0,12,56V200a12,12,0,0,0,12,12H96a20,20,0,0,1,20,20,12,12,0,0,0,24,0,20,20,0,0,1,20-20h72a12,12,0,0,0,12-12V56A12,12,0,0,0,232,44ZM96,188H36V68H96a20,20,0,0,1,20,20V192.81A43.79,43.79,0,0,0,96,188Zm124,0H160a43.71,43.71,0,0,0-20,4.83V88a20,20,0,0,1,20-20h60Z"/></svg><span class="iconbtn__badge" id="nbCount">0</span></button>
+      <button type="button" class="iconbtn" id="soundBtn" data-action="sound" aria-label="Silenciar sonidos"></button>
+      <button type="button" class="iconbtn" id="settingsBtn" data-action="settings" aria-label="Ajustes e instalación"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,76a52,52,0,1,0,52,52A52.06,52.06,0,0,0,128,76Zm0,80a28,28,0,1,1,28-28A28,28,0,0,1,128,156Zm92-27.21v-1.58l14-17.51a12,12,0,0,0,2.23-10.59A111.75,111.75,0,0,0,225,71.89,12,12,0,0,0,215.89,66L193.61,63.5l-1.11-1.11L190,40.1A12,12,0,0,0,184.11,31a111.67,111.67,0,0,0-27.23-11.27A12,12,0,0,0,146.3,22L128.79,36h-1.58L109.7,22a12,12,0,0,0-10.59-2.23A111.75,111.75,0,0,0,71.89,31.05,12,12,0,0,0,66,40.11L63.5,62.39,62.39,63.5,40.1,66A12,12,0,0,0,31,71.89,111.67,111.67,0,0,0,19.77,99.12,12,12,0,0,0,22,109.7l14,17.51v1.58L22,146.3a12,12,0,0,0-2.23,10.59,111.75,111.75,0,0,0,11.29,27.22A12,12,0,0,0,40.11,190l22.28,2.48,1.11,1.11L66,215.9A12,12,0,0,0,71.89,225a111.67,111.67,0,0,0,27.23,11.27A12,12,0,0,0,109.7,234l17.51-14h1.58l17.51,14a12,12,0,0,0,7.49,2.62,12.15,12.15,0,0,0,3.1-.41,111.75,111.75,0,0,0,27.22-11.29A12,12,0,0,0,190,215.89l2.48-22.28,1.11-1.11L215.9,190a12,12,0,0,0,9.06-5.86,111.67,111.67,0,0,0,11.27-27.23A12,12,0,0,0,234,146.3Zm-24.12-4.89a70.1,70.1,0,0,1,0,8.2,12,12,0,0,0,2.61,8.22l12.84,16.05A86.47,86.47,0,0,1,207,166.86l-20.43,2.27a12,12,0,0,0-7.65,4,69,69,0,0,1-5.8,5.8,12,12,0,0,0-4,7.65L166.86,207a86.47,86.47,0,0,1-10.49,4.35l-16.05-12.85a12,12,0,0,0-7.5-2.62c-.24,0-.48,0-.72,0a70.1,70.1,0,0,1-8.2,0,12.06,12.06,0,0,0-8.22,2.6L99.63,211.33A86.47,86.47,0,0,1,89.14,207l-2.27-20.43a12,12,0,0,0-4-7.65,69,69,0,0,1-5.8-5.8,12,12,0,0,0-7.65-4L49,166.86a86.47,86.47,0,0,1-4.35-10.49l12.84-16.05a12,12,0,0,0,2.61-8.22,70.1,70.1,0,0,1,0-8.2,12,12,0,0,0-2.61-8.22L44.67,99.63A86.47,86.47,0,0,1,49,89.14l20.43-2.27a12,12,0,0,0,7.65-4,69,69,0,0,1,5.8-5.8,12,12,0,0,0,4-7.65L89.14,49a86.47,86.47,0,0,1,10.49-4.35l16.05,12.85a12.06,12.06,0,0,0,8.22,2.6,70.1,70.1,0,0,1,8.2,0,12,12,0,0,0,8.22-2.6l16.05-12.85A86.47,86.47,0,0,1,166.86,49l2.27,20.43a12,12,0,0,0,4,7.65,69,69,0,0,1,5.8,5.8,12,12,0,0,0,7.65,4L207,89.14a86.47,86.47,0,0,1,4.35,10.49l-12.84,16.05A12,12,0,0,0,195.88,123.9Z"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="nav" id="nav" aria-label="Secciones"></nav>
+  <div class="layout">
+    <main class="main" id="main" tabindex="-1" aria-label="Investigación"></main>
+    <aside class="side" id="side" aria-label="Expediente"></aside>
+  </div>
+  <footer class="footer">
+    <p>Web 0.8.13 · Sin cuentas ni publicidad · Progreso guardado en este dispositivo</p>
+    <p><button type="button" class="linkbtn" data-action="settings">Instalar y jugar sin conexión</button> · <button type="button" class="linkbtn" data-action="sheet">Ficha de personajes</button></p>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts" aria-hidden="true"></div>
+<div class="sr" id="announce" aria-live="polite"></div>
+
+<!-- Cuaderno de evidencias -->
+<dialog class="sheet" id="notebook" aria-labelledby="nbTitle">
+  <div class="sheet__in">
+    <header class="sheet__head"><img src="./assets/items/notebook.webp" alt="" width="34" height="54"><h2 id="nbTitle">Cuaderno de Emilia</h2><button type="button" class="iconbtn iconbtn--plain" data-action="close" aria-label="Cerrar cuaderno"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button></header>
+    <div class="sheet__body" id="nbBody"></div>
+  </div>
+</dialog>
+
+<!-- Ajustes, instalación y estado sin conexión -->
+<dialog class="sheet" id="settings" aria-labelledby="setTitle">
+  <div class="sheet__in">
+    <header class="sheet__head"><h2 id="setTitle">Ajustes</h2><button type="button" class="iconbtn iconbtn--plain" data-action="close" aria-label="Cerrar ajustes"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button></header>
+    <div class="sheet__body">
+      <section>
+        <button type="button" class="switch" id="soundToggle" role="switch" aria-checked="true" data-action="sound"><span class="switch__text"><strong>Sonidos</strong><span class="switch__state">Activado</span></span><span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span></button>
+      </section>
+      <section>
+        <h3>Jugar sin conexión</h3>
+        <p class="status" id="web-status" role="status">Preparando el modo sin conexión…</p>
+        <button type="button" class="btn btn--primary" id="install-btn">Instalar / agregar al inicio</button>
+        <details class="install-help" id="install-help">
+          <summary>Cómo instalarla en el celular</summary>
+          <p><strong>iPhone:</strong> abre el enlace en Safari, toca Compartir y elige «Agregar a pantalla de inicio».</p>
+          <p><strong>Android:</strong> abre el enlace en Chrome y usa «Instalar aplicación» o «Agregar a pantalla de inicio» en el menú. También puedes jugar sin instalar nada.</p>
+          <p>El progreso se guarda en este navegador y dispositivo. Una vez descargados los recursos podrás jugar sin conexión; no borres los datos del sitio si quieres conservar tu partida.</p>
+        </details>
+      </section>
+      <section>
+        <h3>Partida</h3>
+        <div class="stack">
+          <button type="button" class="btn" data-action="sheet">Ver la ficha oficial de personajes</button>
+          <button type="button" class="btn btn--danger" data-action="reset">Reiniciar el caso actual</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<!-- Ficha de personajes -->
+<dialog class="viewer" id="sheet" aria-label="Ficha oficial de personajes">
+  <div class="viewer__in">
+    <button type="button" class="iconbtn viewer__close" data-action="close" aria-label="Cerrar ficha"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button>
+    <img src="./assets/sheet.webp" alt="Ficha oficial de Emilia y Cucho: expresiones, vista general y objetos de la Agencia 005" width="1448" height="1086" loading="lazy">
+    <p class="viewer__cap">Personajes oficiales · referencia visual del proyecto</p>
+  </div>
+</dialog>
+
+<!-- Vista ampliada de ilustraciones -->
+<dialog class="viewer" id="lightbox" aria-label="Ilustración ampliada">
+  <div class="viewer__in">
+    <button type="button" class="iconbtn viewer__close" data-action="close" aria-label="Cerrar"><svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button>
+    <img id="lbImg" src="data:," alt="">
+    <p class="viewer__cap" id="lbCap"></p>
+  </div>
+</dialog>
+
+<noscript><p class="noscript">Agencia 005 necesita JavaScript activado para funcionar.</p></noscript>
+<script type="module" src="./js/main.js"></script>
+<script defer src="./js/pwa.js"></script>
+</body>
+</html>

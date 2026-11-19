@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Agente Emilia & Cucho · Agencia 005",
+  "short_name": "Agencia 005",
+  "description": "Aventura gráfica educativa de investigación.",
+  "lang": "es-CL",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9e3cf",
+  "theme_color": "#0f3634",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

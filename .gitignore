@@ -1,0 +1,13 @@
+# Publicado en GitHub solo lo deployable (decisión del dueño del repo): sin fuentes-flow,
+# sin notas de canon (spoilers), sin borradores ni notas internas de proceso.
+fuentes-flow/
+skills/
+.superpowers/
+docs/
+libro/
+lore.md
+
+# Sistema / herramientas locales
+.claude/
+node_modules/
+*.tmp
