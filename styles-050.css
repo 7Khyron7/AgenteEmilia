@@ -1263,3 +1263,25 @@ body.is-prologue .nav, body.is-prologue .side { display: none; }
 .puzzle.is-walking { opacity: .55; pointer-events: none; }
 /* En móvil, que el foco/scrollIntoView del plano no lo parta contra la barra superior. */
 .gp__map { scroll-margin-top: 96px; }
+
+/* ---------- 0.8.14 · Carrusel del Entrenamiento: fichas + lección activa + siguiente ---------- */
+/* Fichas en fila con wrap: nunca desbordan a 320 px; la activa se ilumina en oro, las superadas quedan en verde suave. */
+.ac-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.acard { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 44px; padding: 7px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--teal-800); font-weight: 700; font-size: 15px; text-align: left; transition: transform 160ms var(--ease-out), border-color 160ms ease, background-color 160ms ease; }
+.acard > span:not(.acard__n) { min-width: 0; }
+.acard .acard__n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--gold-50); color: var(--gold-ink); font: 800 13px/1 var(--font-display); flex: none; }
+.acard .acard__ok { display: inline-flex; flex: none; }
+.acard.is-on { border-color: var(--gold-600); background: var(--gold-50); box-shadow: inset 0 -2px 0 rgb(0 0 0 / .07); }
+.acard.is-done { border-color: #a9cfbf; background: #f6fbf7; color: #1d5c37; }
+.acard.is-done .acard__n { background: #e3f1e7; color: #1d5c37; }
+.acard.is-done .acard__ok { color: #1d5c37; }
+@media (hover: hover) and (pointer: fine) { .acard:hover:not(.is-on) { background: #fff; border-color: var(--line-2); } }
+/* La lección activa entra con fade/slide (fx «ac-swap»); la siguiente se asoma con candado suave. */
+.ac-carousel { display: grid; }
+.ac-next { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 18px; border: 1.5px dashed var(--line-2); color: var(--muted); }
+.ac-next .acard__n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--paper-2); color: var(--muted); font: 800 13px/1 var(--font-display); flex: none; }
+.ac-next__t { font-weight: 700; min-width: 0; }
+.ac-next__lbl { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font-size: 13px; font-weight: 700; white-space: nowrap; }
+/* Resalte dorado del código revelado (A1Z26 del Caso 01) integrado a la paleta. */
+mark { background: var(--gold); color: #2a1f08; border-radius: 5px; padding: 0 3px; }
+@media (prefers-reduced-motion: reduce) { .ac-carousel, .acard, .ac-next { transition: none; animation: none; } }

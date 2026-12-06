@@ -6,7 +6,7 @@ import { sfx, setSound } from './core/audio.js';
 import * as fx from './core/fx.js';
 import * as ui from './core/ui.js';
 import { icon, esc, btn, say } from './core/ui.js';
-import { academyFor, allLessons, observationFigure, generalCoach, studyAll } from './content/academy.js';
+import { academyFor, allLessons, observationFigure, timeFigure, cipherFigure, mapFigure, proofFigure, generalCoach, studyAll } from './content/academy.js';
 import gato from './puzzles/cucho-gato.js';
 import radar, { SIZES as RADAR_SIZES } from './puzzles/signal-radar.js';
 import hotspots from './puzzles/hotspots.js';
@@ -531,9 +531,16 @@ function gatoView() {
     + actionsRow([{ label: 'Más desafíos', go: 'desafios' }, { label: 'Volver a la Guarida', go: 'inicio' }]);
 }
 
+// Figuras por tipo de lección; las revelables (cipher/map) reciben `done` para pintar su estado resuelto.
+const FIGURES = { observe: observationFigure, time: timeFigure, cipher: cipherFigure, map: mapFigure, proof: proofFigure };
+
 function academyView() {
   const ac = academyFor(mission.id), lessons = ac.lessons;
   const A = G.academy, count = lessons.filter((l) => A.done[l.id]).length;
+  // Carrusel: la lección vista (ficha) si es válida; si no, la primera pendiente. `view` persiste a propósito.
+  const openId = lessons.some((l) => l.id === A.view) ? A.view : lessons.find((l) => !A.done[l.id])?.id ?? null;
+  const openL = lessons.find((l) => l.id === openId) || null;
+  const nextL = lessons.find((l) => !A.done[l.id] && l.id !== openId) || null;
   const dest = (M.started && mission.next(ctx)?.scene) || mission.scenes[0].id;
   const brief = mission.briefing.map(renderBlock).join('');
   const sobre = M.started
@@ -546,15 +553,22 @@ function academyView() {
       : pick !== undefined ? ui.feedback(l.tip + ' Inténtalo otra vez.', false, 'lesson-' + l.id)
       : A.tip[l.id] ? `<div data-fx="lessontip-${l.id}">${say('cucho', 'curioso', l.tip)}</div>`
       : btn('Pista de Cucho', { action: 'lessontip', arg: l.id, cls: 'btn btn--quiet btn--small', icon: 'paw-print' });
-    return `<section class="lesson ${done ? 'is-done' : ''}"><header class="lesson__head"><h3><span class="lesson__n">${i + 1}</span>${l.title}</h3><span class="tag ${done ? 'tag--good' : ''}">${done ? icon('check') + 'Superado' : l.skill}</span></header><p>${l.intro}</p>${l.figure === 'observe' ? observationFigure() : ''}<div class="stack">${opts}</div>${after}</section>`;
+    return `<section class="lesson ${done ? 'is-done' : ''}"><header class="lesson__head"><h3><span class="lesson__n">${i + 1}</span>${l.title}</h3><span class="tag ${done ? 'tag--good' : ''}">${done ? icon('check') + 'Superado' : l.skill}</span></header><p>${l.intro}</p>${FIGURES[l.figure]?.(done) || ''}<div class="stack">${opts}</div>${after}</section>`;
   };
+  const ficha = (l) => {
+    const i = lessons.indexOf(l), done = !!A.done[l.id], on = l.id === openId;
+    return `<button type="button" class="acard${done ? ' is-done' : ''}${on ? ' is-on' : ''}" data-action="lessonOpen" data-arg="${l.id}"${on ? ' aria-current="true"' : ''}><span class="acard__n">${i + 1}</span><span>${l.title}</span>${done ? `<span class="acard__ok">${icon('check')}</span>` : ''}</button>`;
+  };
+  const placeholder = nextL ? `<div class="ac-next"><span class="acard__n">${lessons.indexOf(nextL) + 1}</span><span class="ac-next__t">${nextL.title}</span><span class="ac-next__lbl">${icon('lock-simple')}Siguiente entrenamiento</span></div>` : '';
   return sceneHead(`Entrenamiento ·&nbsp;Caso&nbsp;${mission.number}`, ac.sub, { src: './assets/scenes/academia.webp', w: 1376, h: 768, alt: 'Emilia sonríe apoyada en su mesa, rodeada de mapas, con Cucho a su lado' }, 'La guarida de Emilia')
     + sobre
     + `<p class="lead">Para prepararte para esta misión puedes practicar aquí: son ${lessons.length} entrenamientos cortos y no restan puntos. Cuando quieras, empieza la misión.</p>`
     + actionsRow([{ label: M.started ? 'Volver a la misión' : 'Ir directo a la misión', go: dest }])
     + say('cucho', 'jugueton', ac.say)
     + `<div class="meter"><span>Entrenamientos superados</span><strong>${count}/${lessons.length}</strong></div>${ui.bar('academy', count / lessons.length, 'Entrenamientos superados')}`
-    + lessons.map(card).join('')
+    + `<div class="ac-cards" role="group" aria-label="Entrenamientos del caso">${lessons.map(ficha).join('')}</div>`
+    + (openL ? `<div class="ac-carousel" data-fx="ac-swap">${card(openL, lessons.indexOf(openL))}</div>` : '')
+    + placeholder
     + (count === lessons.length ? `<section class="credential" data-fx="credential"><img src="${ui.face('emi', 'feliz')}" alt="" width="72" height="82"><div><h3>¡Investigadora preparada!</h3><p>Emilia y Cucho ya tienen las herramientas para comenzar. Aplica lo aprendido en el caso real.</p></div></section>` : '')
     + actionsRow([{ label: count === lessons.length ? (M.started ? 'Volver a la misión' : 'Comenzar la misión') : 'Ir a la misión sin terminar', go: dest, primary: true }]);
 }
@@ -823,11 +837,16 @@ const CORE = {
   },
   generalhint: () => { G.coach = G.coach === 'hint' ? null : 'hint'; fx.mark('gcoach'); sfx.tap(); update(G.coach ? mission.generalHint(ctx) : ''); },
   gcoach: (i) => { G.coach = 'c' + i; fx.mark('gcoach'); sfx.tap(); update(generalCoach.prompts[Number(i)][1]); },
+  lessonOpen: (id) => {
+    const l = allLessons.find((x) => x.id === id);
+    if (!l) return;
+    G.academy.view = id; fx.mark('ac-swap'); sfx.tap(); update('');
+  },
   lesson: (arg) => {
     const [id, j] = arg.split(':'); const l = allLessons.find((x) => x.id === id), A = G.academy;
     if (!l || A.done[id]) return;
     A.pick[id] = Number(j); fx.mark('lesson-' + id);
-    if (Number(j) === l.correct) { A.done[id] = true; sfx.solve(); update(l.explain); fx.toast({ title: `Entrenamiento superado: ${l.title}`, icon: icon('graduation-cap') }); }
+    if (Number(j) === l.correct) { A.done[id] = true; delete A.view; fx.mark('ac-swap'); sfx.solve(); update(l.explain); fx.toast({ title: `Entrenamiento superado: ${l.title}`, icon: icon('graduation-cap') }); }
     else { sfx.soft(); update(l.tip); }
   },
   lessontip: (id) => { G.academy.tip[id] = true; fx.mark('lessontip-' + id); sfx.tap(); update(allLessons.find((l) => l.id === id)?.tip); },
