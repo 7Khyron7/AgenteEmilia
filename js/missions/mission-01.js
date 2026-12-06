@@ -33,7 +33,7 @@ const mission = {
     hero:      { src: './assets/scenes/hero.webp',      w: 1376, h: 768, alt: 'Emilia, con su chaqueta de la Agencia 005, apoyada en su mesa de detective junto a Cucho' },
     hq:        { src: './assets/scenes/hq.webp',        w: 1376, h: 768, alt: 'Emilia lee un mensaje urgente en la central de la Agencia 005 mientras Cucho mira la lupa' },
     interview: { src: './assets/scenes/interview.webp', w: 1376, h: 768, alt: 'Emilia conversa en la sala de lectura con Inés, Mateo y Vera' },
-    archive:   { src: './assets/scenes/archive.webp', w: 1376, h: 768, alt: 'Emilia y Cucho entran por la puerta blindada del archivo seco, lleno de estanterías y cajas' },
+    archive:   { src: './assets/scenes/archive.webp', w: 1376, h: 768, alt: 'Emilia y Cucho entran por la puerta blindada del archivo de resguardo, lleno de estanterías y cajas' },
     deduce:    { src: './assets/scenes/deduce.webp',  w: 1376, h: 768, alt: 'Emilia observa un tablero de corcho con fotos unidas por hilo rojo mientras Cucho mira desde la mesa' },
   },
 
@@ -42,8 +42,8 @@ const mission = {
     log:   { code: 'E02', title: 'Registro de entrada',     text: '17:18. Inés, restauradora, firma su entrada a la sala de conservación.' },
     cart:  { code: 'E03', title: 'Fotografía del carro',    text: '17:20. Un carro de conservación sale de la sala. Sobre él se distingue el cuaderno C-12.' },
     note:  { code: 'E04', title: 'Nota cifrada',            text: '1 · 18 · 3 · 8 · 9 · 22 · 15. Al reverso: A=1, B=2, C=3… Z=26 (sin Ñ).' },
-    order: { code: 'E05', title: 'Orden de conservación',   text: 'Firmada por Inés, 17:16: trasladar C-12 de la vitrina al archivo seco por una filtración de agua. El encargado del archivo anotó el recorrido en seis tiras con su punto de partida; la corriente de aire las mezcló y Emilia las encadenó por coordenadas.' },
-    book:  { code: 'E06', title: 'Cuaderno recuperado',     text: 'Encontrado en el compartimento G2 del archivo seco. Etiqueta C-12 intacta; coincide con la foto de la vitrina.', img: './assets/items/notebook.webp' },
+    order: { code: 'E05', title: 'Orden de conservación',   text: 'Firmada por Inés, 17:16: trasladar C-12 de la vitrina al archivo de resguardo por una filtración de agua. El encargado del archivo anotó el recorrido en seis tiras con su punto de partida; la corriente de aire las mezcló y Emilia las encadenó por coordenadas.' },
+    book:  { code: 'E06', title: 'Cuaderno recuperado',     text: 'Encontrado en el compartimento G2 del archivo de resguardo. Etiqueta C-12 intacta; coincide con la foto de la vitrina.', img: './assets/items/notebook.webp' },
   },
 
   witnesses: {
@@ -155,7 +155,7 @@ const mission = {
     {
       id: 'archivo', tab: 'Archivo', icon: 'archive',
       art: 'archive', caption: 'Archivo de conservación',
-      title: 'El archivo seco', sub: 'La investigación continúa detrás de la puerta de conservación.',
+      title: 'El archivo de resguardo', sub: 'La investigación continúa detrás de la puerta de conservación.',
       blocks: [
         { type: 'locked', when: c => !c.m.solved.cipher, text: 'La nota de Cucho tiene la clave de este lugar. Primero debemos descifrarla.', go: 'retos', label: 'Resolver el mensaje' },
         { type: 'say', who: 'emi', mood: 'curiosa', when: c => c.m.solved.cipher, text: 'Estamos en el archivo y hay una carpeta de conservación sobre la mesa. Inés dice que el encargado dejó instrucciones para llegar al compartimento.' },
@@ -187,7 +187,7 @@ const mission = {
   ending: {
     title: '¡El cuaderno está a salvo!',
     paragraphs: [
-      'Inés lo trasladó al archivo seco para protegerlo de la filtración. Su declaración contradijo el registro, pero la orden de conservación y el objeto recuperado muestran que no fue un robo.',
+      'Inés lo trasladó al archivo de resguardo para protegerlo de la filtración. Su declaración contradijo el registro, pero la orden de conservación y el objeto recuperado muestran que no fue un robo.',
       'Emilia le pide a Inés que avise de futuros traslados. Inés reconoce que debió informar al bibliotecario.',
     ],
     secret: { title: 'Secreto 1 descubierto', text: 'Dentro del cuaderno hay una llave dibujada y el código', code: '3196', img: './assets/items/key.webp', alt: 'Llave antigua dibujada en el cuaderno', question: '¿Qué abrirá?' },
@@ -260,7 +260,7 @@ const mission = {
       intro: {
         title: 'La carpeta de Inés',
         paras: [
-          'Inés abrió la carpeta de conservación y extrajo seis hojas sujetas con un clip. «El encargado del archivo anotó el recorrido hasta el compartimento: los pasillos del Archivo Seco se parecen demasiado entre sí», explica.',
+          'Inés abrió la carpeta de conservación y extrajo seis hojas sujetas con un clip. «El encargado del archivo anotó el recorrido hasta el compartimento: los pasillos del archivo de resguardo se parecen demasiado entre sí», explica.',
           'Al abrir la puerta, una corriente de aire revoloteó los papeles por todo el umbral. Cucho inmovilizó uno con la pata y Emilia reunió los otros cinco… aunque quedaron completamente mezclados.',
         ],
         quote: '—¡Fantástico —murmura Emilia—. Acabamos de convertir unas instrucciones perfectamente ordenadas en un acertijo.',
@@ -321,7 +321,7 @@ const mission = {
         { id: 'leak', seen: 'leak', label: 'Mancha del techo', reveals: 'F', text: 'La mancha del techo y las gotas: había agua cayendo sobre la vitrina.' },
         { id: 'order', ev: 'order', label: 'E05 · Orden de conservación', reveals: 'T', text: 'La orden de Inés dice: trasladar el cuaderno «por una filtración de agua».' },
         { id: 'cart', ev: 'cart', label: 'E03 · Foto del carro', reveals: 'C', text: 'Un carro de conservación sirve para proteger objetos, no para esconderlos.' },
-        { id: 'book', ev: 'book', label: 'E06 · Cuaderno recuperado', reveals: 'N', text: 'El cuaderno estaba a salvo en el archivo seco, lejos del agua.' },
+        { id: 'book', ev: 'book', label: 'E06 · Cuaderno recuperado', reveals: 'N', text: 'El cuaderno estaba a salvo en el archivo de resguardo, lejos del agua.' },
       ],
       texts: { aids: '¿Atascada? Usa una prueba del cuaderno para revelar una letra:', complete: '¡FILTRACIÓN! El agua del techo ponía en peligro el cuaderno. Ahora comprobemos qué pasó.' },
       checks: [
@@ -332,7 +332,7 @@ const mission = {
       hints: ['Empieza por las vocales: casi todas las palabras tienen varias.', 'Piensa en la mancha del techo y en las gotas sobre la vitrina.', 'La orden de conservación dice la causa con todas sus letras.'],
       coach: { title: 'Pensar la conclusión', prompts: [
         ['¿Qué pasaba en el techo?', 'Había una mancha de humedad y caían gotas sobre la vitrina. ¿Cómo se llama cuando el agua se cuela?'],
-        ['¿Por qué no fue un robo?', 'Porque hay una orden firmada que explica el traslado y el cuaderno apareció intacto en el archivo seco.'],
+        ['¿Por qué no fue un robo?', 'Porque hay una orden firmada que explica el traslado y el cuaderno apareció intacto en el archivo de resguardo.'],
       ] },
     },
 

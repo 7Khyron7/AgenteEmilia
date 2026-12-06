@@ -36,7 +36,7 @@ function plan(cfg, st, solved) {
   const book = solved ? (() => { const [gx, gy] = center(cfg, cfg.goal); return `<image href="./assets/items/notebook.webp" x="${gx + 6}" y="${gy - 30}" width="34" height="54"/>`; })() : '';
   const pts = st.trail.map((k) => center(cfg, k).join(',')).join(' ');
   const [cx, cy] = center(cfg, st.pos);
-  return `<svg class="maze__svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Plano del archivo seco: cuadrícula de ${cfg.cols.length} columnas (${cfg.cols.join(', ')}) y ${cfg.rows.length} filas (${cfg.rows.join(', ')}). Cucho está en ${st.pos}.">
+  return `<svg class="maze__svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Plano del archivo de resguardo: cuadrícula de ${cfg.cols.length} columnas (${cfg.cols.join(', ')}) y ${cfg.rows.length} filas (${cfg.rows.join(', ')}). Cucho está en ${st.pos}.">
     <defs><clipPath id="cuchoClip"><rect x="-30" y="-30" width="60" height="60" rx="14"/></clipPath></defs>
     ${cfg.cols.map((cv, c) => `<text x="${OX + c * C + C / 2}" y="${OY - 18}" text-anchor="middle" class="maze__axis">${cv}</text>`).join('')}
     ${cfg.rows.map((rv, r) => `<text x="${OX - 26}" y="${OY + r * C + C / 2 + 8}" text-anchor="middle" class="maze__axis">${rv}</text>`).join('')}
