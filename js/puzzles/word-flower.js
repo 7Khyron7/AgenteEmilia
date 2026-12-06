@@ -41,10 +41,26 @@ export default {
     } else {
       body = this.checks(ctx, cfg, st, solved);
     }
-    return `<div class="wf">
-      <div class="wf__top">${flower}<div class="wf__main"><p class="wf__q">${cfg.question}</p><div class="wf__word" aria-label="Palabra: ${word.map((ch) => (st.guessed.includes(base(ch)) ? ch : 'espacio')).join(', ')}">${slots}</div>
-      ${st.msg ? `<div data-fx="flower-msg">${ctx.ui.say(st.msgWho || 'cucho', st.msgMood || 'curioso', st.msg)}</div>` : ''}</div></div>
-      ${body}</div>`;
+    const top = `<div class="wf__top">${flower}<div class="wf__main"><p class="wf__q">${cfg.question}</p><div class="wf__word" aria-label="Palabra: ${word.map((ch) => (st.guessed.includes(base(ch)) ? ch : 'espacio')).join(', ')}">${slots}</div>
+      ${st.msg ? `<div data-fx="flower-msg">${ctx.ui.say(st.msgWho || 'cucho', st.msgMood || 'curioso', st.msg)}</div>` : ''}</div></div>`;
+    const chips = this.chips(ctx, cfg, st, solved);
+    if (!complete) return `<div class="wf">${top}${chips}${body}</div>`;
+    // Palabra completa: flor compacta a la izquierda, chips fijados + preguntas a la derecha.
+    return `<div class="wf"><div class="wf__grid"><div class="wf__colA">${top}</div><div class="wf__colB">${chips}${body}</div></div></div>`;
+  },
+
+  // Chips con las respuestas ya confirmadas: se mantienen visibles siempre,
+  // aunque se abran más preguntas (ninguna respuesta dada desaparece).
+  chips(ctx, cfg, st, solved) {
+    const items = cfg.checks.map((c, i) => {
+      if (!(i < st.check || solved)) return '';
+      if (c.proofs) {
+        const codes = (st.proofs2 || []).map((ev) => ctx.mission.evidence[ev]?.code).filter(Boolean).map(esc);
+        return codes.length ? `<span class="wf__chip is-ok" role="listitem">${icon('check')}<span>${codes.join(' + ')}</span></span>` : '';
+      }
+      return `<span class="wf__chip is-ok" role="listitem">${icon('check')}<span>${esc(c.opts[c.correct])}</span></span>`;
+    }).filter(Boolean).join('');
+    return items ? `<div class="wf__chips" role="list" aria-label="Respuestas confirmadas">${items}</div>` : '';
   },
 
   // Preguntas después de completar la palabra

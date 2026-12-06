@@ -1048,6 +1048,13 @@ body.is-prologue .nav, body.is-prologue .side { display: none; }
 .wf__check h4 { margin: 0 0 10px; font-size: 18px; }
 .wf__check .btn { margin-top: 10px; }
 .wf__check.is-done { background: var(--jade-50); border-color: #bfdccc; }
+/* Deducción compacta: flor a la izquierda (colA), chips fijados + preguntas a la derecha (colB) */
+.wf__grid { display: grid; grid-template-columns: minmax(0,4fr) minmax(0,6fr); gap: 20px; align-items: start; }
+.wf__grid .wf__top { grid-template-columns: 1fr; }
+.wf__grid .wf__flower { width: min(220px, 60%); }
+.wf__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.wf__chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 12px; border-radius: 99px; border: 1.5px solid #bfdccc; background: var(--jade-50); color: #1d5c37; font-size: 14px; font-weight: 700; }
+@media (max-width: 899px) { .wf__grid { display: block; } .wf__grid .wf__flower { width: min(300px, 70%); } }
 @media (prefers-reduced-motion: reduce) { .wf__stage.is-grow, .wf__slot.is-on, .wf__can, .gp__cucho, .gp__goalart, .gp__cell.is-hint { animation: none; transition: none; } }
 
 /* ---------- Fase B · Poder desbloqueado y plano que se vuela ---------- */
