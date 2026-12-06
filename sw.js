@@ -1,6 +1,6 @@
-// Service worker · Agencia 005 web 0.8.13
+// Service worker · Agencia 005 web 0.8.14
 // Cambia CACHE al publicar una versión nueva para que los dispositivos descarguen los archivos actualizados.
-const CACHE = 'agencia005-web-093';
+const CACHE = 'agencia005-web-094';
 const FILES = [
   './', './index.html', './styles-050.css', './manifest.webmanifest',
   './js/main.js', './js/pwa.js',
