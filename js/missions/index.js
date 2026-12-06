@@ -44,7 +44,7 @@ export const board = {
     m02: { kind: 'case', number: '02', title: m02.title, teaser: 'La llave dibujada y el código 3196 apuntan a una puerta que nadie abre hace años.', ready: true, art: './assets/items/key.webp' },
     m03: { kind: 'case', number: '03', title: m03.title, teaser: 'La aguja de la brújula apunta a la Torre del Reloj. Julián dijo que nos veríamos ahí…', ready: true, art: './assets/items/brujula.webp' },
     d01: { kind: 'duel', number: '01', title: 'El rastreo de la Torre', ready: true, view: 'duelo', xp: 40, art: './assets/items/brujula.webp' },
-    r02: { kind: 'flash', number: '02', title: '¡Atrapa el lente!', ready: false },
+    r02: { kind: 'flash', number: '02', title: '¡Atrapa el lente!', ready: true, view: 'relampago02', art: './assets/flash/r02/badge.webp' },
     m04: { kind: 'case', number: '04', title: 'El mensaje del Invernadero', teaser: 'Un vitral, un laberinto y un mensaje que solo se ve con el lente ámbar.', ready: false, art: './assets/scenes/laberinto.webp' },
     m05: { kind: 'case', number: '05', title: 'El guardián del Faro', teaser: 'Las estrellas del calco señalan la luz del viejo faro.', ready: false },
     r03: { kind: 'flash', number: '03', title: '¡Atrapa el calco!', ready: false },

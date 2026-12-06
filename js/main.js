@@ -23,12 +23,13 @@ import routeorder from './puzzles/route-order.js';
 import bells from './puzzles/bells.js';
 import flower from './puzzles/word-flower.js';
 import flash from './missions/flash-01.js';
+import flash2 from './missions/flash-02.js';
 import prologue from './content/prologue.js';
 
 const PUZZLES = { hotspots, timeline, cipher, maze, board, choice, inspection, lock, gridpath, routeorder, flower, bells };
-const GLOBAL_VIEWS = ['inicio', 'academia', 'estudio', 'progreso', 'relampago', 'prologo', 'desafios', 'gato', 'duelo', 'radar'];
+const GLOBAL_VIEWS = ['inicio', 'academia', 'estudio', 'progreso', 'relampago', 'relampago02', 'prologo', 'desafios', 'gato', 'duelo', 'radar'];
 // Vistas de la Agencia (no pertenecen a un caso): navegación y panel lateral generales.
-const AGENCY_VIEWS = ['inicio', 'estudio', 'progreso', 'relampago', 'prologo', 'desafios', 'gato', 'duelo', 'radar'];
+const AGENCY_VIEWS = ['inicio', 'estudio', 'progreso', 'relampago', 'relampago02', 'prologo', 'desafios', 'gato', 'duelo', 'radar'];
 const isAgency = (v) => AGENCY_VIEWS.includes(v);
 const $ = (id) => document.getElementById(id);
 
@@ -145,7 +146,7 @@ function go(v) {
   if (changed) scrollToContent();
 }
 function viewTitle(v) {
-  return { prologo: 'Prólogo', desafios: 'Desafíos rápidos', gato: 'El Gato de Cucho', duelo: 'Duelo: El rastreo de la Torre', radar: 'Radar de señales', inicio: 'La Guarida', academia: 'Entrenamiento', estudio: 'Biblioteca de conocimientos', progreso: 'Mi progreso', relampago: flash.title }[v] || sceneById(v)?.title || '';
+  return { prologo: 'Prólogo', desafios: 'Desafíos rápidos', gato: 'El Gato de Cucho', duelo: 'Duelo: El rastreo de la Torre', radar: 'Radar de señales', inicio: 'La Guarida', academia: 'Entrenamiento', estudio: 'Biblioteca de conocimientos', progreso: 'Mi progreso', relampago: FLASHES.r01.title, relampago02: FLASHES.r02.title }[v] || sceneById(v)?.title || '';
 }
 function scrollToContent() {
   const nav = $('nav'), topH = $('top').offsetHeight;
@@ -305,33 +306,41 @@ function schedulePrologue(v) {
   }, ms);
 }
 
-// ---------- Misión Relámpago ----------
-const flashOpen = () => !flash.requires || !!G.completed[flash.requires];
+// ---------- Misión Relámpago (Cucho 01 y 02: mismo motor, escenarios distintos) ----------
+const FLASHES = { r01: flash, r02: flash2 };
+const FLASH_VIEW = { relampago: 'r01', relampago02: 'r02' };
+const flashFor = (v) => FLASHES[FLASH_VIEW[v]] || flash;
+const curFlash = () => flashFor(G.view);
+const openFlash = (f) => !f.requires || !!G.completed[f.requires];
+const flashOpen = () => openFlash(curFlash());
 
-function flashCard() {
-  const open = flashOpen(), done = !!G.completed[flash.id], best = G.flash?.[flash.id]?.best;
-  const status = done ? `Completada${best ? ` · mejor tiempo ${best} s` : ''}` : open ? `+${flash.xp} XP · unos 45 segundos` : flash.lockedText;
+function flashCard(id) {
+  const f = FLASHES[id || 'r01'];
+  const open = openFlash(f), done = !!G.completed[f.id], best = G.flash?.[f.id]?.best;
+  const status = done ? `Completada${best ? ` · mejor tiempo ${best} s` : ''}` : open ? `+${f.xp} XP · unos 45 segundos` : f.lockedText;
   return `<article class="flashcard ${open ? '' : 'is-locked'}">
-    <div class="flashcard__art"><img src="${flash.art.card}" alt="Cucho corriendo a toda velocidad" width="390" height="240"></div>
-    <div class="flashcard__body"><h3>${flash.title}</h3><p>${flash.teaser}</p><p class="small">${status}</p>
-      ${open ? btn(done ? 'Jugar otra vez' : 'Jugar ahora', { action: 'go', arg: 'relampago', cls: 'btn btn--gold', trail: 'arrow-right' }) : `<span class="tag">${icon('lock-simple')}Bloqueada</span>`}</div>
+    <div class="flashcard__art"><img src="${f.art.card}" alt="${esc(f.title)}" width="390" height="240"></div>
+    <div class="flashcard__body"><h3>${f.title}</h3><p>${f.teaser}</p><p class="small">${status}</p>
+      ${open ? btn(done ? 'Jugar otra vez' : 'Jugar ahora', { action: 'go', arg: Object.keys(FLASH_VIEW).find((k) => FLASH_VIEW[k] === f.id), cls: 'btn btn--gold', trail: 'arrow-right' }) : `<span class="tag">${icon('lock-simple')}Bloqueada</span>`}</div>
   </article>`;
 }
 
 function flashView() {
-  const head = sceneHead(flash.title, flash.teaser);
-  if (!flashOpen()) return head + lockedBox({ text: flash.lockedText + ' Cuando recuperes el cuaderno, Cucho podrá perseguir la pista.', go: 'inicio', label: 'Volver a la Guarida' });
-  return head + `<section class="flash" data-flash>${runner.render(flash)}</section>`;
+  const f = curFlash();
+  const head = sceneHead(f.title, f.teaser);
+  if (!openFlash(f)) return head + lockedBox({ text: f.lockedText + ' Podrás perseguir la pista cuando avances la temporada.', go: 'inicio', label: 'Volver a la Guarida' });
+  return head + `<section class="flash" data-flash>${runner.render(f)}</section>`;
 }
 
 function flashWin(stats) {
-  const first = !G.completed[flash.id];
+  const f = curFlash();
+  const first = !G.completed[f.id];
   G.flash = G.flash || {};
-  const prev = G.flash[flash.id] || {};
-  G.flash[flash.id] = { ...prev, wins: (prev.wins || 0) + 1, best: prev.best ? Math.min(prev.best, stats.seconds) : stats.seconds };
+  const prev = G.flash[f.id] || {};
+  G.flash[f.id] = { ...prev, wins: (prev.wins || 0) + 1, best: prev.best ? Math.min(prev.best, stats.seconds) : stats.seconds };
   let xp = 0;
   let charge = 0;
-  if (first) { G.completed[flash.id] = true; G.xp[flash.id] = flash.xp; xp = flash.xp; }
+  if (first) { G.completed[f.id] = true; G.xp[f.id] = f.xp; xp = f.xp; }
   else if ((G.charges || 0) < 3) { G.charges = (G.charges || 0) + 1; charge = G.charges; }
   save(); renderTop();
   if (xp) fx.toast({ title: 'Pista recuperada', xp });
@@ -342,8 +351,8 @@ function flashWin(stats) {
 const runnerApi = {
   sfx, ui, announce, reduced: fx.reduced, onWin: flashWin,
   soundOn: () => !!G.sound,
-  introSeen: () => !!G.flash?.[flash.id]?.introSeen,
-  markIntroSeen: () => { G.flash = G.flash || {}; G.flash[flash.id] = { ...(G.flash[flash.id] || {}), introSeen: true }; store.saveGlobal(G); },
+  introSeen: () => !!G.flash?.[curFlash().id]?.introSeen,
+  markIntroSeen: () => { const f = curFlash(); G.flash = G.flash || {}; G.flash[f.id] = { ...(G.flash[f.id] || {}), introSeen: true }; store.saveGlobal(G); },
 };
 
 // ---------- Tablero de la temporada ----------
@@ -362,7 +371,7 @@ function nodeStatus(id, state) {
   if (state === 'locked') return `Se abre al completar ${nodeLabel(boardOrder[i - 1])}`;
   if (state === 'soon') return 'Próximo episodio';
   if (n.kind === 'duel') return state === 'done' ? 'Completado' : `+${n.xp} XP`;
-  if (n.kind === 'flash') { const best = G.flash?.[id]?.best; return state === 'done' ? (best ? `Mejor tiempo: ${best} s` : 'Completada') : `+${flash.xp} XP`; }
+  if (n.kind === 'flash') { const best = G.flash?.[id]?.best; return state === 'done' ? (best ? `Mejor tiempo: ${best} s` : 'Completada') : `+${FLASHES[id]?.xp ?? FLASHES.r01.xp} XP`; }
   if (state === 'done') return 'Resuelto';
   if (id === mission.id) { const d = mission.tasks.filter((t) => t.done(ctx)).length; return `${d}/${mission.tasks.length} etapas`; }
   return 'Disponible';
@@ -426,7 +435,7 @@ function deskView() {
   if (!cur) hero = `<div class="desk__msg">${icon('trophy')}<p>¡Temporada completa! Todos los sobres están archivados.</p></div>`;
   else if (cur === 'r01' && G.completed.m01) hero = `<article class="blown"><img src="./assets/scenes/plano-ventana.webp" alt="Una ráfaga abre la ventana redonda de la Guarida y el plano sale volando del sobre; Cucho salta del escritorio para atraparlo" width="1376" height="768"><div class="blown__body"><span class="sobre__label">Sobre 02 · falta el plano</span><h3>¡El plano se vuela!</h3><p>Papá dejó el Sobre 02 en el escritorio, pero la ventana estaba abierta: una ráfaga se llevó el plano que lleva al Salón del Relojero.</p>${btn('¡Atrápalo, Cucho!', { action: 'go', arg: 'relampago', cls: 'btn btn--gold btn--lg', trail: 'arrow-right' })}</div></article>`;
   else if (cn.kind === 'duel') hero = `<article class="sobre sobre--big sobre--duel"><div class="sobre__art"><img src="./assets/items/brujula.webp" alt=""></div><div class="sobre__body"><span class="sobre__label">Duelo · antes del Sobre 03</span><h3>${cn.title}</h3><p>Al salir del salón, la aguja de la brújula tiembla: hay interferencia. Abre el radar de la Agencia y triangula la señal de la Torre del Reloj… ¿alguien más está rastreando la misma frecuencia?</p><p class="small">+${cn.xp} XP · unos 5 minutos</p>${btn('Abrir el radar', { action: 'go', arg: 'duelo', cls: 'btn btn--gold btn--lg', trail: 'arrow-right' })}</div></article>`;
-  else if (cn.kind === 'flash' && cn.ready) hero = flashCard();
+  else if (cn.kind === 'flash' && cn.ready) hero = flashCard(cur);
   else if (cn.kind === 'case') {
     const st = sobreState(cur);
     hero = `<article class="sobre sobre--big sobre--${st}" data-sobre="${cur}">${sobreArt(cur, st)}<div class="sobre__body"><span class="sobre__label">${nodeLabel(cur)}</span><h3>${cn.title}</h3>${cn.teaser ? `<p>${cn.teaser}</p>` : ''}<p class="small">${sobreStatus(cur, st)}</p>${sobreButton(cur, st)}</div></article>`;
@@ -496,10 +505,16 @@ const gatoApi = {
 
 // Tarjetas de los desafíos rápidos (en la vista de desafíos y en el panel lateral)
 function challenges() {
-  const r01 = seasonBoard.nodes.r01, flashSt = nodeState('r01', G), flashOk = flashOpen();
+  const board = seasonBoard.nodes;
+  const flashRow = (id) => {
+    const n = board[id], f = FLASHES[id], view = Object.keys(FLASH_VIEW).find((k) => FLASH_VIEW[k] === id);
+    const st = nodeState(id, G), ok = openFlash(f);
+    return { id, title: n.title, text: 'Persecución de Cucho. Repetirla te da cargas de Intuición.', icon: 'sparkle', art: f.art.card, go: view, open: ok && (st === 'current' || st === 'done'), meta: G.flash?.[id]?.best ? `Mejor tiempo: ${G.flash[id].best} s` : ok ? 'Disponible' : f.lockedText };
+  };
   return [
     { id: 'gato', title: 'El Gato de Cucho', text: 'Tres en línea contra Cucho: clásico o gato infinito, en tres dificultades.', icon: 'paw-print', art: ui.face('cucho', 'jugueton'), go: 'gato', open: true, meta: G.gato?.wins ? `${G.gato.wins} ${G.gato.wins === 1 ? 'partida ganada' : 'partidas ganadas'}` : 'Nuevo' },
-    { id: 'r01', title: r01.title, text: 'Persecución de Cucho. Repetirla te da cargas de Intuición.', icon: 'sparkle', art: flash.art.card, go: 'relampago', open: flashOk && (flashSt === 'current' || flashSt === 'done'), meta: G.flash?.r01?.best ? `Mejor tiempo: ${G.flash.r01.best} s` : flashOk ? 'Disponible' : 'Se abre al resolver el Caso 01' },
+    flashRow('r01'),
+    flashRow('r02'),
     { id: 'radar', title: 'Radar de señales', text: 'Triangula señales en el mapa de Puerto Bruma: tres tamaños y un mapa distinto cada vez.', icon: 'compass', art: './assets/items/brujula.webp', go: 'radar', open: !!G.completed.d01, meta: G.completed.d01 ? (G.radar?.wins ? `${G.radar.wins} ${G.radar.wins === 1 ? 'mapa resuelto' : 'mapas resueltos'}` : 'Disponible') : 'Se abre con el duelo «El rastreo de la Torre»' },
   ];
 }
@@ -629,7 +644,7 @@ function renderView(v) {
   if (v === 'gato') return gatoView();
   if (v === 'duelo') return dueloView();
   if (v === 'radar') return radarView();
-  if (v === 'relampago') return flashView();
+  if (FLASH_VIEW[v]) return flashView();
   const sc = sceneById(v);
   return sc ? sceneView(sc) : guarida();
 }
@@ -659,7 +674,7 @@ function renderNav(v) {
   const home = `<button type="button" class="tab tab--home ${homeOn ? 'is-active' : ''}" data-action="go" data-arg="inicio" ${homeOn ? 'aria-current="page"' : ''}>${icon('house-line')}<span>Guarida</span></button>`;
   if (isAgency(v)) {
     const tab = (id, t, ic, on) => `<button type="button" class="tab ${on ? 'is-active' : ''}" data-action="go" data-arg="${id}" ${on ? 'aria-current="page"' : ''}>${icon(ic)}<span>${t}</span></button>`;
-    nav.innerHTML = tab('inicio', 'Guarida', 'house-line', v === 'inicio' || v === 'duelo') + tab('desafios', 'Desafíos rápidos', 'sparkle', ['desafios', 'gato', 'relampago', 'radar'].includes(v)) + tab('progreso', 'Mi progreso', 'trophy', v === 'progreso') + tab('estudio', 'Biblioteca', 'books', v === 'estudio');
+    nav.innerHTML = tab('inicio', 'Guarida', 'house-line', v === 'inicio' || v === 'duelo') + tab('desafios', 'Desafíos rápidos', 'sparkle', ['desafios', 'gato', 'relampago', 'relampago02', 'radar'].includes(v)) + tab('progreso', 'Mi progreso', 'trophy', v === 'progreso') + tab('estudio', 'Biblioteca', 'books', v === 'estudio');
     return;
   }
   const next = M.started ? mission.next(ctx) : null;
@@ -769,7 +784,7 @@ function render() {
   if (v === 'gato') { const r = document.querySelector('#main [data-gato-root]'); if (r) gato.mount(r, gatoApi); }
   if (v === 'duelo') { const r = document.querySelector('#main [data-radar-root]'); if (r) radar.mount(r, duelApi, { fresh: lastView !== 'duelo' }); }
   if (v === 'radar') { const r = document.querySelector('#main [data-radar-root]'); if (r) radar.mount(r, quickApi, { fresh: lastView !== 'radar', size: G.radarSize || 'medio' }); }
-  if (v === 'relampago') { const r = document.querySelector('#main [data-flash]'); if (r) runner.mount(r, flash, runnerApi, { fresh: lastView !== 'relampago' }); }
+  if (FLASH_VIEW[v]) { const r = document.querySelector('#main [data-flash]'); if (r) runner.mount(r, flashFor(v), runnerApi, { fresh: lastView !== v }); }
   fx.afterRender();
   schedulePrologue(v);
   lastView = v;

@@ -1,6 +1,6 @@
-// Service worker · Agencia 005 web 0.8.14
+// Service worker · Agencia 005 web 0.8.15
 // Cambia CACHE al publicar una versión nueva para que los dispositivos descarguen los archivos actualizados.
-const CACHE = 'agencia005-web-094';
+const CACHE = 'agencia005-web-095';
 const FILES = [
   './', './index.html', './styles-050.css', './manifest.webmanifest',
   './js/main.js', './js/pwa.js',
@@ -23,6 +23,8 @@ const FILES = [
   './assets/cast/cucho-curioso.webp', './assets/cast/cucho-jugueton.webp', './assets/cast/cucho-dormilon.webp',
   './assets/items/notebook.webp', './assets/items/key.webp', './assets/items/magnifier.webp', './assets/items/lupa.webp', './assets/items/brujula.webp', './assets/items/sobre-cerrado.webp', './assets/items/sobre-abierto.webp', './assets/items/sobre-resuelto.webp', './assets/items/sello-roto.webp',
   './assets/flash/cucho-carta.webp',
+  './js/missions/flash-02.js',
+  './assets/flash/r02/far.webp', './assets/flash/r02/mid.webp', './assets/flash/r02/ground.webp', './assets/flash/r02/obstacles.webp', './assets/flash/r02/crow.webp', './assets/flash/r02/drop.webp', './assets/flash/r02/win.webp', './assets/flash/r02/badge.webp', './assets/flash/r02/cat.webp', './assets/flash/r02/rest.webp', './assets/flash/r02/cookies.webp',
   './assets/flash/r01/cat.webp', './assets/flash/r01/rest.webp', './assets/flash/r01/far.webp', './assets/flash/r01/mid.webp', './assets/flash/r01/ground.webp', './assets/flash/r01/books.webp', './assets/flash/r01/puddles.webp', './assets/flash/r01/bunting.webp', './assets/flash/r01/branch.webp', './assets/flash/r01/cookies.webp', './assets/flash/r01/maps.webp', './assets/flash/r01/badge.webp', './assets/flash/r01/final-chest.webp',
   './assets/icon-192.png', './assets/icon-512.png', './assets/icon-180.png',
 ];
