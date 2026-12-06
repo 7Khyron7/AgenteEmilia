@@ -228,6 +228,17 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .collect__txt { display: grid; gap: 2px; }
 .collect__txt strong { font: 700 18px/1.2 var(--font-display); color: var(--teal-900); }
 .collect__txt small { font-size: 14px; color: var(--gold-ink); }
+/* Recogidas visibles (0.8.14): botón grande para niños — imagen alta, borde dorado sólido y un «plus» que llama la atención con un latido */
+.collect--big { padding: 18px 20px; border-radius: 20px; border: 2px solid var(--gold); box-shadow: 0 2px 0 #e3cf98; }
+.collect--big .collect__txt { gap: 4px; }
+.collect--big .collect__txt strong { font: 800 20px/1.25 var(--font-display); }
+.collect--big .collect__txt small { font-size: 15px; }
+.collect__art { width: 96px; height: auto; flex: none; border-radius: 8px; }
+.collect--big img.collect__art { width: auto; height: 76px; border-radius: 6px; }
+.collect--big:active { transform: scale(.97); }
+.collect--big .ic--trail { animation: collect-pulse 1600ms var(--ease-out) infinite; }
+@keyframes collect-pulse { 0%, 100% { transform: none; } 50% { transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { .collect--big .ic--trail { animation: none; } }
 
 /* ---------- Testigos ---------- */
 .witnesses { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }

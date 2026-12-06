@@ -160,7 +160,7 @@ const mission = {
         { type: 'locked', when: c => !c.m.solved.cipher, text: 'La nota de Cucho tiene la clave de este lugar. Primero debemos descifrarla.', go: 'retos', label: 'Resolver el mensaje' },
         { type: 'say', who: 'emi', mood: 'curiosa', when: c => c.m.solved.cipher, text: 'Estamos en el archivo y hay una carpeta de conservación sobre la mesa. Inés dice que el encargado dejó instrucciones para llegar al compartimento.' },
         { type: 'say', who: 'ines', mood: 'preocupada', when: c => c.m.solved.cipher, text: 'Pueden revisar la sección autorizada, pero no toquen cajas cerradas ni crucen las zonas delimitadas: aquí se guardan documentos delicados.' },
-        { type: 'collect', id: 'order', label: 'Recoger la carpeta de conservación de Inés', when: c => c.m.solved.cipher },
+        { type: 'collect', id: 'order', label: 'Recoger la carpeta de conservación de Inés', cta: '¡Toca aquí para recoger la carpeta de Inés!', when: c => c.m.solved.cipher },
         // Carpeta viva (0.8.14): tiras y plano viven lado a lado (.split); los `when` internos
         // siguen gobernar y el split tolera 1 hijo (p. ej. carpeta resuelta: el mapa solo).
         { type: 'split', when: c => c.has('order'), blocks: [
@@ -169,7 +169,7 @@ const mission = {
           { type: 'puzzle', kind: 'gridpath', id: 'maze', title: 'El plano del archivo', skill: 'Coordenadas, puntos cardinales y seguir instrucciones',
             when: c => c.has('order'), requires: c => true },
         ] },
-        { type: 'collect', id: 'book', label: 'Recoger el cuaderno C-12', when: c => c.m.solved.maze },
+        { type: 'collect', id: 'book', label: 'Recoger el cuaderno C-12', cta: '¡Toca aquí para recoger el cuaderno C-12!', when: c => c.m.solved.maze },
         { type: 'actions', when: c => c.m.solved.cipher, items: [ { label: 'Preparar la deducción', go: 'deduccion', primary: true, when: c => c.has('book') }, { label: 'Abrir el cuaderno', open: 'notebook' } ] },
       ],
     },

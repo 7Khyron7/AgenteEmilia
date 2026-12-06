@@ -211,10 +211,25 @@ function witnessesBlock() {
   }).join('')}</div>`;
 }
 
+// Carpeta de conservación manila (SVG inline, paleta de la llave de academy.js tablePicture).
+function collectFolderSvg() {
+  return `<svg class="collect__art" viewBox="0 0 96 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <rect x="14" y="5" width="32" height="12" rx="3" fill="#deb65e" stroke="#775019" stroke-width="2.5"/>
+  <rect x="10" y="11" width="76" height="50" rx="4" fill="#e9c477" stroke="#775019" stroke-width="2.5"/>
+  <rect x="18" y="17" width="44" height="9" rx="1" fill="#fdf6e3" stroke="#cdb57e" stroke-width="1.5"/>
+  <rect x="23" y="22" width="44" height="9" rx="1" fill="#fdf6e3" stroke="#cdb57e" stroke-width="1.5"/>
+  <path d="M10 25h34l6 7h36v29H10Z" fill="#deb65e" stroke="#775019" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="30" cy="43" r="5" fill="#f3e3bb" stroke="#775019" stroke-width="2"/>
+  <circle cx="66" cy="43" r="5" fill="#f3e3bb" stroke="#775019" stroke-width="2"/>
+  <path d="M34.5 40.5Q48 33 61.5 40.5" fill="none" stroke="#775019" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>`;
+}
+
 function collectBlock(b) {
   const ev = mission.evidence[b.id];
   if (ctx.has(b.id)) return `<div class="evgrid evgrid--one">${ui.evidenceCard(b.id, ev, { fx: true })}</div>`;
-  return `<button type="button" class="collect" data-action="collect" data-arg="${b.id}">${ev.img ? `<img src="${ev.img}" alt="" width="44" height="70">` : `<span class="collect__ic">${icon('magnifying-glass')}</span>`}<span class="collect__txt"><strong>${b.label}</strong><small>${ev.code} · se guardará en tu cuaderno</small></span>${icon('plus', 'ic--trail')}</button>`;
+  const art = ev.img ? `<img class="collect__art" src="${ev.img}" alt="" width="48" height="76">` : collectFolderSvg();
+  return `<button type="button" class="collect collect--big" data-action="collect" data-arg="${b.id}">${art}<span class="collect__txt"><strong>${b.cta}</strong><small>${b.label} · ${ev.code} · se guardará en tu cuaderno</small></span>${icon('plus', 'ic--trail')}</button>`;
 }
 
 function endingBlock() {
