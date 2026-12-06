@@ -173,10 +173,10 @@ export default {
       st.order.push(k); delete ctx.m.feedback[id];
       ctx.sfx.tap();
       startExec(ctx, cfg, st, true);   // repinta lo ya visto y anima la tira recién colocada
-      const f = st.exec.frames[st.exec.frames.length - 1];
-      const TE = ctx.mission.puzzles[cfg.execBoard].texts.exec;
+      // El tick del paseo (grid-path.js mountExec) es el ÚNICO anunciador de tiras animadas
+      // (mount parte de st.an = -1 y el primer tick reanuncia la tira colocada): anunciar aquí
+      // la duplicaría y, cuando la colocación concluye el reto, taparía el anuncio de XP.
       ctx.update('');                  // el render monta el nuevo paseo (plano de la derecha)
-      ctx.announce(fmt(TE.tira, { n: f.n, text: f.text }));
     },
     remove(ctx, k, el, cfg, st, id) {
       if (st.exec?.phase === 'playing' || !st.order.includes(k)) return;

@@ -116,7 +116,7 @@ export default {
         : !complete && ex.result.status === 'incomplete' ? fmt(T.avance, { pos: ex.result.pos, n: left })
         : failMsgOf(ex, T)
       : '';
-    const status = done ? finalMsg : `${fmt(T.banner, { n: cf.n, t: ex.frames.length })} · Cucho está en ${st.pos}`;
+    const status = done ? finalMsg : `${fmt(T.banner, { n: cf.n, t: totalTiras })} · Cucho está en ${st.pos}`;
     return `<div class="gp__wrap">
       ${banner}
       <div class="gp__map" style="background-image:url('${cfg.art.bg}')">
@@ -300,6 +300,7 @@ export default {
       else if (a === 'open') { el.querySelector('[data-gp="open"]') && ctx.solve(el.dataset.puzzle, b); }
     };
 
+    // Invariante re-entrante: la conclusión instantánea (fix migración / add que termina) ejecuta un único ctx.update anidado; el segundo mount corta porque phase ya es 'done' — verificable por diseño puro-de-estado.
     if (ex.phase !== 'playing') return;          // done/guardado: botones ya atados
     if (ex.cursor > 0 || reduced) return skip(); // recarga con el paseo a medias o reduced-motion
 

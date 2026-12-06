@@ -229,7 +229,7 @@ function collectBlock(b) {
   const ev = mission.evidence[b.id];
   if (ctx.has(b.id)) return `<div class="evgrid evgrid--one">${ui.evidenceCard(b.id, ev, { fx: true })}</div>`;
   const art = ev.img ? `<img class="collect__art" src="${ev.img}" alt="" width="48" height="76">` : collectFolderSvg();
-  return `<button type="button" class="collect collect--big" data-action="collect" data-arg="${b.id}">${art}<span class="collect__txt"><strong>${b.cta}</strong><small>${b.label} · ${ev.code} · se guardará en tu cuaderno</small></span>${icon('plus', 'ic--trail')}</button>`;
+  return `<button type="button" class="collect collect--big" data-action="collect" data-arg="${b.id}">${art}<span class="collect__txt"><strong>${b.cta || b.label}</strong><small>${b.label} · ${ev.code} · se guardará en tu cuaderno</small></span>${icon('plus', 'ic--trail')}</button>`;
 }
 
 function endingBlock() {
