@@ -3,11 +3,12 @@
 // imports: `grid-path.js` solo revela lo que este motor decide, y los tests lo ejecutan
 // directo con node. `route-order.js` lo invoca al pulsar «Comprobar la orden».
 // simulateRoute(tiras, board, order) → { frames, footprints, result }
-//   frame     { stripId, n, text, expectedFrom, actualFrom, mismatch, cells, special, cell, block, status, endsAt }
+//   frame     { stripId, n, text, cells, special, cell, block, status, endsAt, ticks[] }
 //   footprints [{ cell, fx: null|'charco'|'raton'|'viento'|'escalera', retreat }] — un tick de revelado por entrada
 //   result    { status: 'goal'|'incomplete'|'blocked'|'wind', pos, done, passedGoal, trail }
-// Reglas: desplazamientos relativos (cada tira mueve N casillas desde donde esté Cucho, como
-// los vectores de grid-path.js); estantería o borde CORTA el paseo; charco retrocede 2 y
+// Reglas: desplazamientos 100 % relativos (cada tira mueve N casillas desde donde esté Cucho, como
+// los vectores de grid-path.js); el «desde» y la etiqueta de las tiras quedan como dato y no se
+// comparan — el plano es el juez; estantería o borde CORTA el paseo; charco retrocede 2 y
 // continúa el resto de la tira; ratón devuelve a la última casilla segura; escalera ataja al
 // destino dinámico de la tira; viento termina el paseo en la entrada (evita el lazo infinito).
 // Los especiales disparan una sola vez por paseo (el charco se repisa al retomar el avance).
@@ -29,18 +30,15 @@ export function simulateRoute(tiras, board, order) {
   outer: for (const id of order) {
     const t = byId.get(id);
     if (!t) continue;
-    const expectedFrom = t.from, actualFrom = pos;
-    const mismatch = expectedFrom !== actualFrom;
     const frame = {
       stripId: t.id, n: frames.length + 1, text: t.text,
-      expectedFrom, actualFrom, mismatch,
       cells: [], special: null, cell: null, block: null, status: 'ok', endsAt: null, ticks: [],
     };
     const emit = (e) => { footprints.push(e); frame.ticks.push(e); };
-    const [sx, sy] = xy(actualFrom);
+    const [sx, sy] = xy(pos);
     const [vx, vy] = DIR[t.dir] || [0, 0];
-    // Destino dinámico de la tira: se calcula al iniciarla, desde la posición real.
-    const dest = xy(actualFrom) ? cellOf(sx + vx * t.count, sy + vy * t.count) : null;
+    // Destino dinámico de la tira: se calcula al iniciarla, desde la posición real (pos), no del «desde» impreso.
+    const dest = xy(pos) ? cellOf(sx + vx * t.count, sy + vy * t.count) : null;
     let stepped = 0;
     while (stepped < t.count) {
       stepped += 1;
