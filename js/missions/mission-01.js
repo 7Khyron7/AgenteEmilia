@@ -92,7 +92,7 @@ const mission = {
     if (!s.cipher) return { scene: 'retos', text: 'Descifra la nota que encontró Cucho.' };
     if (!c.has('order')) return { scene: 'archivo', text: 'Recoge la carpeta de conservación de Inés.' };
     if (!s.ruta) return { scene: 'archivo', text: 'Ordena las tiras de la orden de conservación.' };
-    if (!s.maze) return { scene: 'archivo', text: 'Pulsa Comprobar la orden: Cucho seguirá la ruta guardada.' };
+    if (!s.maze) return { scene: 'archivo', text: 'Coloca las tiras: Cucho las ejecuta en el plano al instante.' };
     if (!c.has('book')) return { scene: 'archivo', text: 'Recoge el cuaderno C-12.' };
     if (!s.board) return { scene: 'deduccion', text: 'Haz florecer la flor de la verdad.' };
     if (!s.transfer) return { scene: 'deduccion', text: 'Responde el último desafío.' };
@@ -161,10 +161,14 @@ const mission = {
         { type: 'say', who: 'emi', mood: 'curiosa', when: c => c.m.solved.cipher, text: 'Estamos en el archivo y hay una carpeta de conservación sobre la mesa. Inés dice que el encargado dejó instrucciones para llegar al compartimento.' },
         { type: 'say', who: 'ines', mood: 'preocupada', when: c => c.m.solved.cipher, text: 'Pueden revisar la sección autorizada, pero no toquen cajas cerradas ni crucen las zonas delimitadas: aquí se guardan documentos delicados.' },
         { type: 'collect', id: 'order', label: 'Recoger la carpeta de conservación de Inés', when: c => c.m.solved.cipher },
-        { type: 'puzzle', kind: 'routeorder', id: 'ruta', title: 'Ordena la orden de conservación', skill: 'Coordenadas, puntos cardinales y deducción',
-          when: c => !c.m.solved.maze && c.has('order'), requires: c => c.has('order') },
-        { type: 'puzzle', kind: 'gridpath', id: 'maze', title: 'El plano del archivo', skill: 'Coordenadas, puntos cardinales y seguir instrucciones',
-          when: c => c.has('order'), requires: c => true },
+        // Carpeta viva (0.8.14): tiras y plano viven lado a lado (.split); los `when` internos
+        // siguen gobernar y el split tolera 1 hijo (p. ej. carpeta resuelta: el mapa solo).
+        { type: 'split', when: c => c.has('order'), blocks: [
+          { type: 'puzzle', kind: 'routeorder', id: 'ruta', title: 'Ordena la orden de conservación', skill: 'Coordenadas, puntos cardinales y deducción',
+            when: c => !c.m.solved.maze && c.has('order'), requires: c => c.has('order') },
+          { type: 'puzzle', kind: 'gridpath', id: 'maze', title: 'El plano del archivo', skill: 'Coordenadas, puntos cardinales y seguir instrucciones',
+            when: c => c.has('order'), requires: c => true },
+        ] },
         { type: 'collect', id: 'book', label: 'Recoger el cuaderno C-12', when: c => c.m.solved.maze },
         { type: 'actions', when: c => c.m.solved.cipher, items: [ { label: 'Preparar la deducción', go: 'deduccion', primary: true, when: c => c.has('book') }, { label: 'Abrir el cuaderno', open: 'notebook' } ] },
       ],
@@ -290,16 +294,18 @@ const mission = {
       },
       texts: { stepsTitle: 'La ruta ordenada (E05)', open: 'Abrir el compartimento G2', opened: 'Compartimento abierto', arrived: '¡Llegamos al compartimento G2! Ábrelo para ver qué hay dentro.',
         exec: {
+          avance: 'Cucho avanzó hasta {pos}: quedan {n} tiras por colocar. La carpeta sigue esperando.',
           blockedShelf: 'Una estantería corta la ruta: Cucho no puede pasar hacia {cell}. Volvamos a la carpeta con la orden a medias.',
           blockedEdge: 'Ahí termina el plano: Cucho no puede salir del archivo. La orden no llega al compartimento.',
           wind: '¡Una corriente de aire! Cucho vuelve a la entrada. La orden quedó a medias: revísamela en la carpeta.',
           passedGoal: '¡Ahí está el compartimento G2! Pero la orden no ha terminado: Cucho sigue ejecutando.',
           noGoalNote: '¡Ahí está el compartimento G2! Pero la orden sigue a medias: faltan tiras por colocar.',
           incomplete: 'La orden terminó en {pos}, no en G2. Volver a la carpeta no cuesta nada: reordena las tiras.',
-          pending: 'La carpeta aún no tiene orden guardada: coloca las seis tiras en la carpeta de arriba y pulsa Comprobar la orden.',
+          pending: 'La carpeta aún no tiene orden guardada: coloca las tiras y Cucho avanzará en el plano.',
           back: 'Volver a la carpeta',
           skip: 'Saltar animación',
           banner: 'Tira {n} de {t} en ejecución',
+          tira: 'Tira {n}: {text}',
         } },
       hints: ['Norte es arriba y este es derecha, como en la brújula del plano.', 'Cuenta las casillas de una en una. Cada paso bien hecho termina en un sujetalibros dorado.', 'Si te desvías, no pasa nada: usa «Pista de Cucho» para ver dónde termina el paso actual.'],
       coach: { title: 'Leer el plano', prompts: [

@@ -4,8 +4,10 @@
 // Casillas especiales (nunca restan puntos): charco = retrocede 2 · ratón = vuelve a la última casilla segura ·
 // viento = vuelve a la entrada · escalera = atajo al destino del paso actual.
 // Tres modos (según cfg.exec y el estado del puzzle apuntado):
-//  EXEC    — hay paseo precalculado (route-exec.js, en st de M.p[cfg.exec].exec): el tablero lo revela tira por
-//            tira (~500 ms/casilla), con banner de contraste, «Saltar animación» y SIN controles manuales.
+//  EXEC    — hay paseo precalculado (route-exec.js, en st de M.p[cfg.exec].exec): el tablero lo revela
+//            tira por tira (~500 ms/casilla), con banner simple, «Saltar animación» y SIN controles
+//            manuales. El veredicto llega al final: fallo real, paseo parcial o llegada. La carpeta
+//            de tiras vive al lado (bloque .split): sin botón de retorno en el lado del plano.
 //  PENDING — la carpeta del reto apuntado aún no comprobó su orden: tablero quieto en la entrada, sin pad.
 //  LEGACY  — puzzle sin cfg.exec, o partida migrada (solved.ruta sin exec): el mapa consume cfg.steps y la
 //            jugadora mueve a Cucho casilla a casilla, como siempre (saves antiguas nunca se rompen).
@@ -31,7 +33,9 @@ const inside = (cfg, x, y) => x >= 0 && y >= 0 && x < cfg.cols.length && y < cfg
 // Límites acumulados de ticks por tira, para saber a qué tira pertenece cada casilla revelada.
 const boundsOf = (ex) => { const b = []; let acc = 0; for (const f of ex.frames) { acc += f.ticks?.length ?? 0; b.push(acc); } return b; };
 const stripIdxOf = (b, idx) => { for (let i = 0; i < b.length; i++) if (idx < b[i]) return i; return b.length; };
-const failMsgOf = (ex, T) => {
+// Falla real del paseo (bloqueo/viento/orden completa sin llegar). La reexporta route-order.js
+// para la nota de la carpeta: mismas palabras en el plano y en el lado de las tiras.
+export function failMsgOf(ex, T) {
   if (ex.result.status === 'blocked') {
     const f = ex.frames.find((fr) => fr.status === 'blocked');
     return f?.block === 'borde' ? T.blockedEdge : fmt(T.blockedShelf, { cell: f?.cell });
@@ -39,7 +43,7 @@ const failMsgOf = (ex, T) => {
   if (ex.result.status === 'wind') return T.wind;
   if (ex.result.status === 'incomplete') return fmt(T.incomplete, { pos: ex.result.pos });
   return '';
-};
+}
 
 export default {
   init: (cfg) => ({ pos: cfg.start, trail: [cfg.start], step: 0, safe: cfg.start, msg: '', fx: '', moves: 0, hint: false }),
@@ -75,7 +79,7 @@ export default {
     const T = cfg.texts.exec;
     const ex = ctx.m.p[cfg.exec].exec;
     const playing = ex.phase === 'playing', done = ex.phase === 'done', opened = !!ctx.m.solved[id];
-    const goal = ex.result.status === 'goal';
+    const goal = ex.result.status === 'goal', complete = !!ex.complete;
     const n = cfg.cols.length, m = cfg.rows.length;
     const fg = !done ? fogGrid(cfg.cols, cfg.rows, st.trail, st.pos, {}) : null;
     const fogState = (c) => (fg ? (fg.visible.has(c) ? 'is-visible' : fg.explored.has(c) ? 'is-explored' : 'is-fog') : '');
@@ -89,25 +93,30 @@ export default {
       cells.push(`<div class="${cls}" data-cell="${c}" title="${c}${sp && (!cfg.fog || fog !== 'is-fog') ? ' · ' + FX[sp].label : ''}">${tok}</div>`);
     }
     const [px, py] = xy(cfg, st.pos);
-    // Banner superior: tira activa + badge de contraste en tiempo real; la falla se atenúa con «Volver a la carpeta».
+    // El total del banner es el de TODAS las tiras de la carpeta (no solo las del paseo actual):
+    // «Tira 1 de 6» aunque la orden vaya a medias.
+    const totalTiras = ctx.mission.puzzles[cfg.exec]?.tiras.length ?? ex.frames.length;
+    // Banner superior: solo qué tira va corriendo. Sin contraste: los frames no comparan nada —
+    // el plano es el juez y su veredicto llega al final del paseo.
     const cf = ex.frames[Math.min(st.step < 0 ? 0 : st.step, ex.frames.length - 1)];
-    const showBanner = playing || (done && !goal && !opened);
-    const banner = showBanner ? `<div class="gp__exec${st.bannerDim ? ' gp__exec--dim' : ''}">
-      <span class="gp__exec__strip">${esc(fmt(T.banner, { n: playing ? cf.n : ex.frames.length, t: ex.frames.length }))}</span>
-      ${playing ? `<span class="gp__exec__badge ${cf.mismatch ? 'is-warn' : 'is-ok'}" data-contrast>${esc(fmt(cf.mismatch ? T.contrast : T.matchOk, { e: cf.expectedFrom, a: cf.actualFrom }))}</span>`
-               : `<span class="gp__exec__badge is-warn">${ex.result.passedGoal ? `${esc(T.passedGoal)} ` : ''}${esc(failMsgOf(ex, T))}</span>`}
+    const banner = playing ? `<div class="gp__exec">
+      <span class="gp__exec__strip">${esc(fmt(T.banner, { n: cf.n, t: totalTiras }))}</span>
     </div>` : '';
     const steps = ex.frames.map((f, i) => {
       const okDone = f.status === 'ok';
       const cls = done ? (okDone ? 'is-done' : 'is-blocked') : i < st.step ? 'is-done' : i === st.step ? 'is-now' : '';
-      const badge = f.mismatch ? `<span class="gp__exec__badge is-warn">${esc(fmt(T.contrast, { e: f.expectedFrom, a: f.actualFrom }))}</span>` : '';
       const mark = f.status === 'blocked' ? `<span class="gp__exec__badge is-warn">${esc(f.block === 'borde' ? T.blockedEdge : fmt(T.blockedShelf, { cell: f.cell }))}</span>` : f.status === 'wind' ? `<span class="gp__exec__badge is-warn">${esc(T.wind)}</span>` : '';
-      return `<li class="${cls}">${icon(done ? (okDone ? 'check' : 'x') : i < st.step ? 'check' : i === st.step ? 'arrow-right' : 'circle')}<span>${esc(f.text)}</span>${badge || mark}</li>`;
+      return `<li class="${cls}">${icon(done ? (okDone ? 'check' : 'x') : i < st.step ? 'check' : i === st.step ? 'arrow-right' : 'circle')}<span>${esc(f.text)}</span>${mark}</li>`;
     }).join('');
-    const status = done
-      ? (goal ? cfg.texts.arrived : failMsgOf(ex, T))
-      : `${fmt(T.banner, { n: cf.n, t: ex.frames.length })} · Cucho está en ${st.pos}`;
-    const pad = ['n', 'o', 'e', 's'].map((d) => `<button type="button" class="gp__btn gp__btn--${d}" data-gp="${d}" aria-label="Mover a Cucho al ${DIRS[d][2]}" disabled>${icon({ n: 'arrow-up', s: 'arrow-down', e: 'arrow-right', o: 'arrow-left' }[d])}</button>`).join('');
+    // Veredicto final, tres estados: llegada con orden completa; paseo parcial que pisó G2
+    // (noGoalNote, SIN abrir/SIN XP); fallo real (bloqueo/viento) o orden completa sin llegar.
+    const left = (ctx.mission.puzzles[cfg.exec]?.tiras.length ?? ex.frames.length) - (ctx.m.p[cfg.exec].order?.length ?? 0);
+    const finalMsg = done
+      ? goal ? (complete ? cfg.texts.arrived : T.noGoalNote)
+        : !complete && ex.result.status === 'incomplete' ? fmt(T.avance, { pos: ex.result.pos, n: left })
+        : failMsgOf(ex, T)
+      : '';
+    const status = done ? finalMsg : `${fmt(T.banner, { n: cf.n, t: ex.frames.length })} · Cucho está en ${st.pos}`;
     return `<div class="gp__wrap">
       ${banner}
       <div class="gp__map" style="background-image:url('${cfg.art.bg}')">
@@ -121,13 +130,12 @@ export default {
       </div>
       <div class="gp__side">
         <h4>${icon('map-trifold')} ${cfg.texts.stepsTitle}</h4>
-        <details class="gp__steps-fold"${done ? ' open' : ''}><summary>${done ? 'Ruta completada: las tiras ejecutadas.' : `Tira ${Math.max(cf.n, 1)} de ${ex.frames.length}: ${cf.text}`}</summary><ol class="gp__steps">${steps}</ol></details>
+        <details class="gp__steps-fold"${done ? ' open' : ''}><summary>${done ? 'Ruta completada: las tiras ejecutadas.' : `Tira ${Math.max(cf.n, 1)} de ${totalTiras}: ${cf.text}`}</summary><ol class="gp__steps">${steps}</ol></details>
         <p class="gp__status" aria-live="polite">${status}</p>
         <span class="gp__alert" role="alert" aria-live="assertive">${st.alert || ''}</span>
         <div class="row">
           ${playing ? `<button type="button" class="btn btn--quiet btn--small" data-gp="skip">${icon('arrow-right')}<span>${esc(T.skip)}</span></button>` : ''}
-          ${done && goal && !opened ? `<button type="button" class="btn btn--gold" data-gp="open">${icon('archive')}<span>${esc(cfg.texts.open)}</span></button>` : ''}
-          ${done && !goal ? `<button type="button" class="btn btn--primary" data-gp="folder">${icon('book-open-text')}<span>${esc(T.back)}</span></button>` : ''}
+          ${done && goal && complete && !opened ? `<button type="button" class="btn btn--gold" data-gp="open">${icon('archive')}<span>${esc(cfg.texts.open)}</span></button>` : ''}
           ${opened ? `<span class="tag tag--good">${icon('check')}${cfg.texts.opened}</span>` : ''}
         </div>
         <details class="gp__legend"><summary>¿Qué son las casillas especiales?</summary><ul>${Object.entries(FX).map(([k, f]) => `<li><img src="${cfg.art.tokens[k]}" alt="" width="28" height="28"><span><strong>${f.label}.</strong> ${f.short}</span></li>`).join('')}<li><img src="${cfg.art.tokens.seguro}" alt="" width="28" height="28"><span><strong>Sujetalibros.</strong> Casilla segura: ahí termina cada paso bien hecho.</span></li></ul></details>
@@ -226,45 +234,61 @@ export default {
     if (!host) return;
     const T = cfg.texts.exec;
     const ex = ctx.m.p[cfg.exec].exec;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const redraw = () => { if (host.isConnected) host.innerHTML = this.exInner(ctx, cfg, st, el.dataset.puzzle); };
     const focusSel = (sel) => requestAnimationFrame(() => document.querySelector(sel)?.focus());
-
-    const applyAll = () => {
+    const total = ctx.mission.puzzles[cfg.exec]?.tiras.length ?? 0;
+    const left = total - (ctx.m.p[cfg.exec].order?.length ?? 0);
+    // La carpeta (puzzle «ruta», adyacente en el .split) se atenúa mientras Cucho camina.
+    const walking = (on) => document.querySelector('#main [data-puzzle="ruta"]')?.classList.toggle('is-walking', !!on);
+    // Aplica huellas [cursor..until) instantáneas: prefijo ya visto al montar, o conclusión por skip.
+    const applyTo = (until) => {
       let lastFx = '';
-      for (let i = ex.cursor; i < ex.footprints.length; i++) {
+      const to = Math.min(until, ex.footprints.length);
+      for (let i = ex.cursor; i < to; i++) {
         const fp = ex.footprints[i];
         st.pos = fp.cell; st.trail.push(fp.cell);
         if (fp.fx) lastFx = fp.fx;
       }
       st.fx = lastFx;
-      ex.cursor = ex.footprints.length;
+      ex.cursor = to;
     };
 
     const finish = () => {
       ex.phase = 'done';
-      const goal = ex.result.status === 'goal';
-      st.step = ex.result.done;
+      walking(false);
+      const r = ex.result, complete = !!ex.complete;
+      st.step = r.done;
       st.an = ex.frames.length;
-      if (goal) {
-        st.msg = cfg.texts.arrived; st.alert = cfg.texts.arrived;   // llegada final: alerta (role=alert)
-        if (!ctx.m.solved.ruta) ctx.solve('ruta');                  // XP de la Fase 1: una sola vez
-        ctx.update('');
-        redraw();
-        focusSel('#main [data-puzzle="maze"] [data-gp="open"]');
-        return;
+      if (r.status === 'goal') {
+        // Gating único: abrir el compartimento (y sellar la carpeta con su XP) SOLO con orden completa.
+        if (complete) {
+          st.msg = cfg.texts.arrived; st.alert = cfg.texts.arrived;
+          if (!ctx.m.solved.ruta) ctx.solve('ruta');                // XP de la Fase 1: una sola vez
+          ctx.update('');
+          redraw();
+          focusSel('#main [data-puzzle="maze"] [data-gp="open"]');
+          return;
+        }
+        // Paseo parcial que pisó G2: paseo correcto, no un error; sin abrir, SIN XP.
+        st.msg = T.noGoalNote; st.alert = '';
+      } else {
+        const msg = (r.status === 'incomplete' && !complete) ? fmt(T.avance, { pos: r.pos, n: left }) : failMsgOf(ex, T);
+        st.msg = msg;
+        // Bloqueo y orden-completa-sin-llegar son avisos reales (role=alert); el avance parcial es amable.
+        st.alert = r.status === 'blocked' || r.status === 'wind' || (r.status === 'incomplete' && complete) ? msg : '';
       }
-      const msg = failMsgOf(ex, T);
-      st.msg = msg; st.alert = msg;
-      if (ex.result.passedGoal) ctx.announce(T.passedGoal);
       ctx.update('');
       redraw();
-      focusSel('#main [data-puzzle="maze"] [data-gp="folder"]');
+      // Sin botón de «Volver a la carpeta» en el lado del plano (la carpeta es adyacente): el foco
+      // va a la primera tira viva de la carpeta — suelta si hay, colocada si no.
+      focusSel('#main [data-puzzle="ruta"] .tl__pool .tcard, #main [data-puzzle="ruta"] .tl__slot.is-filled button');
     };
 
     // Recarga a mitad del paseo (o reduced-motion o «Saltar»): conclusión instantánea, determinista.
     const skip = () => {
       if (ex.phase !== 'playing') return;
-      applyAll();
+      applyTo(ex.footprints.length);
       finish();
     };
 
@@ -274,21 +298,26 @@ export default {
       const a = b.dataset.gp;
       if (a === 'skip') { if (ex.phase === 'playing') skip(); }
       else if (a === 'open') { el.querySelector('[data-gp="open"]') && ctx.solve(el.dataset.puzzle, b); }
-      else if (a === 'folder') {
-        // U2: atenúa el banner de error y limpia la alerta mientras reordena; el foco vuelve a la carpeta.
-        st.bannerDim = true; st.alert = ''; st.fx = '';
-        ctx.sfx.tap();
-        ctx.update('La carpeta está lista para reordenar.');
-        focusSel('#main [data-puzzle="ruta"] .tl__pool .tcard, #main [data-puzzle="ruta"] .tl__slot.is-filled button, #main [data-puzzle="ruta"] [data-action="routeorder.check"]');
-      }
     };
 
     if (ex.phase !== 'playing') return;          // done/guardado: botones ya atados
-    if (ex.cursor > 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return skip();
+    if (ex.cursor > 0 || reduced) return skip(); // recarga con el paseo a medias o reduced-motion
 
     // U1: al arrancar un paseo nuevo (cursor 0), estado local del tablero a cero (la niebla se resetea).
-    st.pos = cfg.start; st.trail = [cfg.start]; st.step = 0; st.fx = null; st.alert = '';
-    st.an = -1; st.bannerDim = false;
+    st.pos = cfg.start; st.trail = [cfg.start]; st.step = 0; st.fx = ''; st.alert = '';
+    st.an = -1;
+    // Prefijo ya visto (skipTo): repinta instantáneo y anima solo lo nuevo; completo ⇒ sin ticks.
+    const skipTo = Math.min(ex.skipTo ?? 0, ex.footprints.length);
+    if (skipTo > 0) applyTo(skipTo);
+    if (ex.cursor >= ex.footprints.length) return skip();
+    walking(true);
+    redraw();
+    // U3: al montar el paseo el foco SIEMPRE tiene un destino vivo («Saltar») y el plano
+    // entra al viewport sin saltar la página.
+    requestAnimationFrame(() => {
+      document.querySelector('#main [data-gp="skip"]')?.focus();
+      document.querySelector('#main [data-puzzle="maze"] .gp__map')?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+    });
 
     const bounds = boundsOf(ex);
     const tick = () => {
@@ -298,9 +327,9 @@ export default {
       const fp = ex.footprints[idx];
       const si = stripIdxOf(bounds, idx);
       if (si !== undefined && si > (st.an ?? -1)) {
-        st.an = si; st.step = si;                     // banner, badge e «is-now» avanzan en tiempo real
+        st.an = si; st.step = si;                     // banner e «is-now» avanzan en tiempo real
         const f = ex.frames[si];
-        if (f) ctx.announce(fmt(T.announce, { n: f.n, e: f.expectedFrom, a: f.actualFrom, text: f.text }) + (f.mismatch ? T.announceSuffix : ''));
+        if (f) ctx.announce(fmt(T.tira, { n: f.n, text: f.text }));
       }
       ex.cursor += 1;
       st.pos = fp.cell; st.trail.push(fp.cell);

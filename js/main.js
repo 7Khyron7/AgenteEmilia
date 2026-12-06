@@ -57,7 +57,7 @@ const currentView = () => (!G.prologue ? 'prologo' : GLOBAL_VIEWS.includes(G.vie
 function pstate(id, kind) {
   const mod = PUZZLES[kind], cfg = mission.puzzles[id];
   if (!M.p[id]) M.p[id] = mod.init(cfg);
-  else if (mod.fix) M.p[id] = mod.fix(M.p[id], cfg, !!M.solved[id]);
+  else if (mod.fix) M.p[id] = mod.fix(M.p[id], cfg, !!M.solved[id], { mission });
   return M.p[id];
 }
 
@@ -235,6 +235,7 @@ function renderBlock(b) {
   if (b.when && !b.when(ctx)) return '';
   switch (b.type) {
     case 'say': return say(b.who, b.mood, b.text);
+    case 'split': return `<div class="split">${b.blocks.map(renderBlock).join('')}</div>`;
     case 'art': return ui.sceneArt(mission.art[b.art], b.caption);
     case 'note': return `<div class="brief ${b.letter ? 'brief--letter' : ''}">${b.face ? `<img class="brief__face" src="${ui.face(b.face)}" alt="" width="56" height="64">` : icon(b.icon || 'map-trifold', 'brief__ic')}<div><h3>${b.title}</h3><p>${b.text}</p></div></div>`;
     case 'actions': return actionsRow(b.items);
@@ -849,3 +850,12 @@ document.addEventListener('click', (e) => {
 
 document.documentElement.classList.add('js');
 render();
+
+// Gancho de humo E2E (solo con ?debug en la URL): acceso de lectura al estado del juego.
+if (new URLSearchParams(location.search).has('debug')) {
+  window.__a005runner = {
+    get M() { return M; },
+    get G() { return G; },
+    render: () => render(),
+  };
+}
