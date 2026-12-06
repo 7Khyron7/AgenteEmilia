@@ -7,8 +7,8 @@ const INITIAL = ['photo','log','cart','note'];
 const analyzed = (c) => INITIAL.every((id) => c.m.p.library?.an?.[id]);
 
 // Fuente única de verdad de la ruta del archivo (Fase 1 tira a tira, Fase 2 tablero).
-// «Desde la entrada A9: 3 casillas al norte», etc. La Fase 1 baraja los ids; la Fase 2 consume el mismo array.
-const TAGS = { t1: 'Desde la entrada A9', t2: 'Desde A6', t3: 'Desde C6', t4: 'Desde C4', t5: 'Desde F4', t6: 'Desde F2' };
+// Cada tira es solo desplazamiento relativo («3 casillas al norte», etc.): Cucho avanza
+// desde donde quedó. La Fase 1 baraja los ids; la Fase 2 consume el mismo array.
 const ROUTE = [
   { id: 't1', from: 'A9', dir: 'norte',  count: 3, to: 'A6', text: '3 casillas al norte' },
   { id: 't2', from: 'A6', dir: 'este',   count: 2, to: 'C6', text: '2 casillas al este' },
@@ -16,7 +16,7 @@ const ROUTE = [
   { id: 't4', from: 'C4', dir: 'este',   count: 3, to: 'F4', text: '3 casillas al este' },
   { id: 't5', from: 'F4', dir: 'norte',  count: 2, to: 'F2', text: '2 casillas al norte' },
   { id: 't6', from: 'F2', dir: 'este',   count: 1, to: 'G2', text: '1 casilla al este: ¡el compartimento!' },
-].map((r) => ({ ...r, tag: TAGS[r.id] }));
+];
 
 const mission = {
   id: 'm01',
@@ -42,7 +42,7 @@ const mission = {
     log:   { code: 'E02', title: 'Registro de entrada',     text: '17:18. Inés, restauradora, firma su entrada a la sala de conservación.' },
     cart:  { code: 'E03', title: 'Fotografía del carro',    text: '17:20. Un carro de conservación sale de la sala. Sobre él se distingue el cuaderno C-12.' },
     note:  { code: 'E04', title: 'Nota cifrada',            text: '1 · 18 · 3 · 8 · 9 · 22 · 15. Al reverso: A=1, B=2, C=3… Z=26 (sin Ñ).' },
-    order: { code: 'E05', title: 'Orden de conservación',   text: 'Firmada por Inés, 17:16: trasladar C-12 de la vitrina al archivo de resguardo por una filtración de agua. El encargado del archivo anotó el recorrido en seis tiras con su punto de partida; la corriente de aire las mezcló y Emilia las encadenó por coordenadas.' },
+    order: { code: 'E05', title: 'Orden de conservación',   text: 'Firmada por Inés, 17:16: trasladar C-12 de la vitrina al archivo de resguardo por una filtración de agua. El encargado del archivo dejó el recorrido escrito en seis tiras; la corriente de aire las mezcló y Emilia las encadena contando casillas.' },
     book:  { code: 'E06', title: 'Cuaderno recuperado',     text: 'Encontrado en el compartimento G2 del archivo de resguardo. Etiqueta C-12 intacta; coincide con la foto de la vitrina.', img: './assets/items/notebook.webp' },
   },
 
@@ -254,9 +254,9 @@ const mission = {
       tiras: ROUTE,
       answer: ['t1','t2','t3','t4','t5','t6'],   // referencia; ya no se valida: el plano es el juez
       execBoard: 'maze',
-      guide: 'Los papeles revolotearon y quedaron mezclados. Toca las tiras en orden para reconstruir la ruta; toca una colocada para quitarla.',
-      executing: 'La carpeta está sellada: Cucho está siguiendo la orden en el plano de abajo.',
-      reorderNote: 'El plano contestó: mira el paseo de abajo y reordena sin miedo.',
+      guide: 'Toca las tiras para reconstruir la ruta; Cucho avanza en el plano de la derecha con cada tira que coloques. Toca una colocada para quitarla.',
+      executing: 'Cucho está siguiendo la orden en el plano. La carpeta reacciona cuando termine…',
+      reorderNote: 'El plano contestó: mira el paseo y reordena sin miedo.',
       intro: {
         title: 'La carpeta de Inés',
         paras: [
@@ -267,13 +267,13 @@ const mission = {
       },
       truco: {
         summary: 'El truco de Emilia',
-        text: 'Si salimos de A9 y avanzamos tres casillas al norte, llegamos a A6. Y esta otra tira empieza justo en A6… ¡Eso es! Cada instrucción comienza donde terminó la anterior.',
+        text: 'Cada tira avanza desde donde quedó Cucho: se lee la dirección y se cuentan las casillas. Si una tirada no funciona, quítala y prueba otra. ¡El plano es el juez!',
       },
-      hints: ['El encargado anotó cada punto de partida: lee de dónde arranca cada tira.', 'La tira que menciona la entrada A9 es la primera: de ahí salen tres casillas al norte.', 'Cada tira empieza donde terminó la anterior: encadena el destino de una con el punto de partida de la siguiente.'],
+      hints: ['Cuenta las casillas de la tira desde donde esté Cucho: norte es arriba y este es derecha', 'La primera tira avanza desde la entrada A9: tres al norte', 'El destino de una tira es la casilla donde arranca la siguiente: la cadena se comprueba viendo a Cucho caminar'],
       coach: { title: 'Ordenar la ruta', prompts: [
-        ['¿Qué dice cada tira?', 'Cada tira tiene dos partes: desde qué casilla arranca (la etiqueta «Desde…») y hacia dónde va (el desplazamiento).'],
-        ['¿Cuál va primero?', 'La primera tira menciona la entrada A9. «Desde la entrada A9: 3 casillas al norte» deja a Cucho en A6.'],
-        ['Estoy atascada', 'Toma la última tira colocada y mira en qué casilla terminó. Busca la tira que diga «Desde esa casilla». Si ninguna encaja, la última que pusiste no era la correcta.'],
+        ['¿Qué dice cada tira?', 'Cada tira tiene dos partes: desde qué casilla arranca y hacia dónde va (el desplazamiento).'],
+        ['¿Cuál va primero?', 'La carpeta admite cualquier orden: coloca tiras y mira a Cucho. Si el paseo no llega a G2, quitas una y reordenas.'],
+        ['Estoy atascada', 'Toma la última tira colocada y mira en qué casilla terminó. Busca la tira que empiece en esa casilla. Si ninguna encaja, la última que pusiste no era la correcta.'],
       ] },
     },
 
@@ -290,14 +290,11 @@ const mission = {
       },
       texts: { stepsTitle: 'La ruta ordenada (E05)', open: 'Abrir el compartimento G2', opened: 'Compartimento abierto', arrived: '¡Llegamos al compartimento G2! Ábrelo para ver qué hay dentro.',
         exec: {
-          matchOk: 'Coincide: estás en {e}',
-          contrast: '¡Contraste! Dice desde {e}, pero estás en {a}',
-          announce: 'Tira {n}: dice desde {e}, estás en {a}. Desplazamiento: {text}.',
-          announceSuffix: ' Atención: el «desde» de la tira no coincide con tu posición.',
           blockedShelf: 'Una estantería corta la ruta: Cucho no puede pasar hacia {cell}. Volvamos a la carpeta con la orden a medias.',
           blockedEdge: 'Ahí termina el plano: Cucho no puede salir del archivo. La orden no llega al compartimento.',
           wind: '¡Una corriente de aire! Cucho vuelve a la entrada. La orden quedó a medias: revísamela en la carpeta.',
           passedGoal: '¡Ahí está el compartimento G2! Pero la orden no ha terminado: Cucho sigue ejecutando.',
+          noGoalNote: '¡Ahí está el compartimento G2! Pero la orden sigue a medias: faltan tiras por colocar.',
           incomplete: 'La orden terminó en {pos}, no en G2. Volver a la carpeta no cuesta nada: reordena las tiras.',
           pending: 'La carpeta aún no tiene orden guardada: coloca las seis tiras en la carpeta de arriba y pulsa Comprobar la orden.',
           back: 'Volver a la carpeta',
