@@ -27,6 +27,9 @@ for (const sheet of ['books', 'puddles', 'bunting', 'branch', 'maps']) {
 }
 for (const p of refs) assert.ok(exists(p), `no existe "${p}" referido por flash-02`);
 assert.ok(exists(f2.theme.base + f2.theme.crowDrop.src), 'no existe drop.webp (crowDrop)');
+assert.ok(exists(f2.theme.base + f2.theme.lens.src), 'no existe el sprite del lente');
+assert.equal(f2.lensCatch, true);
+assert.equal(f01.default.lensCatch, undefined);
 
 // rects dentro de los límites de las hojas (tamaños conocidos del procesado)
 const dims = { 'obstacles.webp': [1376, 768], 'crow.webp': [1376, 768] };
@@ -54,10 +57,10 @@ assert.equal(boardOrder2.indexOf('r02') - 1, boardOrder2.indexOf('m03'), 'r02 se
 
 // el sw.js lista los nuevos archivos
 const sw = await import(url('node:fs')).then((fs) => fs.readFileSync(fileURLToPath(url('../sw.js')), 'utf8'));
-for (const p of ['./js/missions/flash-02.js', './assets/flash/r02/far.webp', './assets/flash/r02/crow.webp', './assets/flash/r02/obstacles.webp', './assets/flash/r02/win.webp', './assets/flash/r02/badge.webp']) {
+for (const p of ['./js/missions/flash-02.js', './assets/flash/r02/far.webp', './assets/flash/r02/crow.webp', './assets/flash/r02/lens.webp', './assets/flash/r02/obstacles.webp', './assets/flash/r02/win.webp', './assets/flash/r02/badge.webp']) {
   assert.ok(sw.includes(`'${p}'`), `sw.js no lista ${p}`);
 }
-assert.ok(/CACHE = 'agencia005-web-095'/.test(sw), 'cache 095 en sw.js');
+assert.ok(/CACHE = 'agencia005-web-097'/.test(sw), 'cache 097 en sw.js');
 
 // cat/rest/cookies reusados del r01 son copias (existe el archivo en r02)
 for (const p of ['cat.webp', 'rest.webp', 'cookies.webp']) assert.ok(exists('./assets/flash/r02/' + p), `falta copia ${p} en r02`);

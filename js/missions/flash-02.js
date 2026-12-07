@@ -17,22 +17,22 @@ export default {
   cinema: {
     intro: './assets/video/r02-intro.mp4', label: 'El cuervo se lleva la lente',
     lines: [
-      { at: 0.4, to: 2.2, who: 'Cucho', text: '¡Miau! ¡El cuervo del nido se llevó la lente de la brújula!', x: 6, y: 7, tail: 'right' },
-      { at: 2.4, to: 3.6, who: 'Emilia', text: '¡El lente le brillaba como un pequeño tesoro!', x: 58, y: 8, tail: 'left' },
-      { at: 3.8, to: 5.2, who: 'Emilia', text: '¡Cucho, síguelo por los tejados!', x: 4, y: 6, tail: 'down' },
-      { at: 5.4, to: 7.0, who: 'Cucho', text: '¡Voy volando… digo, saltando! ¡Miau!', x: 46, y: 40, tail: 'down', cat: true },
+      { at: 0.4, to: 2.2, who: 'Cucho', portrait: 'cucho', mood: 'curioso', text: '¡Miau! ¡El cuervo del nido se llevó la lente de la brújula!', x: 6, y: 7, tail: 'right' },
+      { at: 2.4, to: 3.6, who: 'Emilia', portrait: 'emi', mood: 'curiosa', text: '¡El lente le brillaba como un pequeño tesoro!', x: 58, y: 8, tail: 'left' },
+      { at: 3.8, to: 5.2, who: 'Emilia', portrait: 'emi', mood: 'determinada', text: '¡Cucho, síguelo por los tejados!', x: 4, y: 6, tail: 'down' },
+      { at: 5.4, to: 7.0, who: 'Cucho', portrait: 'cucho', mood: 'jugueton', text: '¡Voy volando… digo, saltando! ¡Miau!', x: 46, y: 40, tail: 'down', cat: true },
     ],
     sounds: [{ at: 0.4, sfx: 'slide' }, { at: 3.8, sfx: 'slide' }],
   },
 
   // Escenario (tejados y pasarelas del casco antiguo, procesados de Google Flow).
-  // far/mid van teselados en espejo (2× ancho) para bordes que encajan; ground también.
+  // El panorama usa solo la mitad original del WebP espejado; fachadas y suelo se repiten.
   theme: {
     base: './assets/flash/r02/',
     v: '001',                                                        // cambia al regenerar imágenes
-    far: { src: 'far.webp', parallax: 0.15 },                        // bahía: torre del reloj, invernadero, puerto
-    mid: { src: 'mid.webp', parallax: 0.45, height: 175 },           // fachadas del casco antiguo
-    ground: { src: 'ground.webp', height: 74, top: -14 },            // pasarela de madera sobre tejas
+    far: { src: 'far.webp', panoramaFraction: 0.5 },                // bahía: torre del reloj, invernadero, puerto
+    mid: { src: 'mid.webp', parallax: 0.32, height: 175, softenSeam: true },
+    ground: { src: 'ground.webp', height: 128, top: -64 },          // el borde de madera está a media altura del sprite
     // Cucho: misma hoja y reposo del r01 (se copian al procesar).
     cat: {
       src: 'cat.webp', cell: [444, 239], cols: 12, height: 79, bodyX: 0.636,
@@ -48,7 +48,10 @@ export default {
     cookies: { src: 'cookies.webp', rects: [[0, 0, 65, 64], [69, 0, 71, 64], [144, 0, 72, 64], [220, 0, 62, 64]] },
     maps: { src: 'crow.webp', rects: [[0, 0, 459, 384], [459, 0, 459, 384], [0, 384, 459, 384], [459, 384, 459, 384]] }, // 4 poses de vuelo; la de soltar vive en drop.webp
     crowDrop: { src: 'drop.webp', rects: [[0, 0, 574, 533]] },       // momento de la suelta (lente hacia abajo)
+    lens: { src: 'lens.webp' },
   },
+
+  lensCatch: true,
 
   intro: [
     { who: 'emi', mood: 'curiosa', img: './assets/cast/emi-curiosa.webp', pos: '62% 40%', ar: 1.45, text: 'Al bajar de la torre, el cuervo del nido juntó la lente ámbar con su pico: le brillaba como un pequeño tesoro. ¡La brújula la necesita, Cucho!' },
@@ -57,14 +60,15 @@ export default {
   howto: [
     ['arrow-up', 'Saltar', 'Toca la pantalla, el botón Saltar, Espacio o la flecha arriba. Tócalo otra vez en el aire para un doble salto.'],
     ['arrow-down', 'Agacharse', 'Desliza hacia abajo, mantén el botón Agacharse o la flecha abajo.'],
+    ['circle', 'Atrapar el lente', 'Cuando el cuervo abra el pico, salta para atrapar el lente antes de que caiga por el borde.'],
     ['sparkle', 'Galletas doradas', 'Te dan un impulso y acercan a Cucho a la pista. ¡Cada 3 galletas recuperas una vida!'],
     ['magnifying-glass', 'Modo práctica', 'Cada vez que vuelves a ganar, Cucho te da una carga de Intuición para las inspecciones (máximo 3).'],
   ],
 
   win: {
     title: '¡Lente recuperado!',
-    text: 'Junto al invernadero, el cuervo abrió el pico: la lente cayó en las tejas y Cucho la atrapó al vuelo. La brújula vuelve a brillar completa.',
-    say: { who: 'emi', mood: 'feliz', text: '¡Bien hecho, Cucho! Volvio el lente a la brújula y el cuervo volvió a su nido. Ahora, rumbo al invernadero con Julián (Caso 04).' },
+    text: 'Cerca del invernadero, el cuervo abrió el pico y Cucho atrapó el lente antes de que cayera del tejado. Emilia vuelve a encajarlo en la brújula: lista para leer el vitral. Y cerquita, entre los setos, Julián sigue dando vueltas sin camino marcado…',
+    say: { who: 'emi', mood: 'feliz', text: '¡Bien hecho, Cucho! El cuervo se alejó hacia los árboles del jardín y el lente volvió a su lugar en la brújula. Ahora, ¡rumbo al invernadero (Caso 04)!' },
   },
   lose: {
     title: '¡Casi!',

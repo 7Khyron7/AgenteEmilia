@@ -11,3 +11,5 @@ lore.md
 .claude/
 node_modules/
 *.tmp
+AGENCIA005_CONTEXTO_EDITORIAL.md
+AGENTS.md

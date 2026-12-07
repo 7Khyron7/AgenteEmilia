@@ -4,9 +4,10 @@
 //
 // El mundo mide 360 unidades de alto; el ancho depende de la pantalla. Todo se dibuja
 // por código (sin imágenes) para que la animación sea fluida a 60 FPS.
-import { icon } from '../core/ui.js';
+import { face, icon } from '../core/ui.js';
 
 const H = 360, GROUND = 296, GRAV = 2600, JUMP_V = -900, DJUMP_V = -780;
+const LENS_RELEASE = 0.7;
 const C = {
   fur: '#1b2c27', furHi: '#2e4840', white: '#f7f1e3', pink: '#e8a1a1', nose: '#e2808f', eye: '#cddb4f', pupil: '#121c18',
   gold: '#e8b85d', goldHi: '#fff1c4', paper: '#f6ead0', ink: '#5b4527',
@@ -25,11 +26,12 @@ function render(data) {
     <div class="runner__hud">
       <div class="runner__lives" aria-label="Vidas">${lives}</div>
       <div class="runner__jar" aria-label="Galletas para recuperar una vida: 0 de 3">${'<span></span>'.repeat(3)}</div>
-      <div class="runner__track" role="progressbar" aria-label="Distancia hasta la carta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="runner__fill"></div><span class="runner__goal">${icon('map-trifold')}</span></div>
+      <div class="runner__track" role="progressbar" aria-label="${data.lensCatch ? 'Distancia hasta el cuervo' : 'Distancia hasta la carta'}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="runner__fill"></div><span class="runner__goal">${icon(data.lensCatch ? 'circle' : 'map-trifold')}</span></div>
       <strong class="runner__pct">0 %</strong>
     </div>
     <div class="runner__stage">
-      <canvas class="runner__canvas" role="img" aria-label="Cucho corre detrás de la carta que se lleva el viento"></canvas>
+      <canvas class="runner__canvas" role="img" aria-label="${data.lensCatch ? 'Cucho persigue al cuervo que lleva el lente ámbar' : 'Cucho corre detrás de la carta que se lleva el viento'}"></canvas>
+      ${data.lensCatch ? '<p class="runner__catch-hint" aria-hidden="true" hidden></p>' : ''}
       <div class="runner__overlay" data-overlay></div>
     </div>
     <div class="runner__pad">
@@ -39,6 +41,24 @@ function render(data) {
     <ul class="runner__howto runner__howto--out">${data.howto.map(([ic, t, x]) => `<li>${icon(ic)}<span><strong>${t}.</strong> ${x}</span></li>`).join('')}</ul>
     <p class="small runner__keys">Teclado: Espacio o flecha arriba para saltar (dos veces para doble salto) y flecha abajo para agacharse. P para pausar.</p>
   </div>`;
+}
+
+// Usa el tejado original y disimula la unión en una franja estrecha, conservando el alfa del cielo.
+function unmirroredLoop(img) {
+  const original = Math.floor(img.width / 2), overlap = Math.round(original * 0.09);
+  const width = original - overlap, height = img.height;
+  const tile = document.createElement('canvas'), edge = document.createElement('canvas');
+  tile.width = width; tile.height = edge.height = height; edge.width = overlap;
+  const g = tile.getContext('2d'), e = edge.getContext('2d');
+  g.drawImage(img, overlap, 0, width, height, 0, 0, width, height);
+  e.drawImage(img, 0, 0, overlap, height, 0, 0, overlap, height);
+  const ramp = g.createLinearGradient(0, 0, overlap, 0);
+  ramp.addColorStop(0, 'transparent'); ramp.addColorStop(1, 'black');
+  e.globalCompositeOperation = 'destination-in'; e.fillStyle = ramp; e.fillRect(0, 0, overlap, height);
+  g.save(); g.translate(width - overlap, 0);
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = ramp; g.fillRect(0, 0, overlap, height);
+  g.globalCompositeOperation = 'lighter'; g.drawImage(edge, 0, 0); g.restore();
+  return tile;
 }
 
 // ---------- Capas de fondo (se pintan una vez y se repiten) ----------
@@ -185,10 +205,19 @@ class Runner {
   // Ilustraciones del escenario. Si alguna falla, se usa el dibujo vectorial completo.
   loadTheme(t) {
     if (!t) return;
-    const keys = ['far', 'mid', 'ground', 'cat', 'books', 'puddles', 'bunting', 'branch', 'cookies', 'maps'].concat(t.rest ? ['rest'] : []);
+    const keys = ['far', 'mid', 'ground', 'cat', 'books', 'puddles', 'bunting', 'branch', 'cookies', 'maps'];
+    keys.push(...['rest', 'crowDrop', 'lens'].filter((key) => t[key]));
     const art = {}; let pending = keys.length, failed = false;
     const done = () => { if (--pending === 0) { this.art = failed ? null : art; this.draw(); } };
-    keys.forEach((k) => { const img = new Image(); img.decoding = 'async'; img.onload = () => { art[k] = img; done(); }; img.onerror = () => { failed = true; done(); }; img.src = t.base + t[k].src + (t.v ? '?v=' + t.v : ''); });
+    keys.forEach((k) => { const img = new Image(); img.decoding = 'async'; img.onload = () => { art[k] = k === 'mid' && t.mid.softenSeam ? unmirroredLoop(img) : img; done(); }; img.onerror = () => { failed = true; done(); }; img.src = t.base + t[k].src + (t.v ? '?v=' + t.v : ''); });
+  }
+
+  destroy() {
+    cancelAnimationFrame(this.raf);
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('visibilitychange', this.onVis);
   }
 
   reset() {
@@ -197,6 +226,7 @@ class Runner {
     this.obs = []; this.items = []; this.parts = []; this.wind = [];
     this.nextSpawn = 1.7; this.shake = 0; this.boost = 0; this.hits = 0; this.cookies = 0; this.jar = 0;
     this.letter = { x: 0, y: 0, rot: 0, caught: false }; this.catchT = 0; this.count = 0;
+    this.lensPhase = null; this.lensHint = '';
     this.shown = { pct: -1, lives: -1, boost: null };
   }
 
@@ -204,6 +234,7 @@ class Runner {
     this.root = root;
     this.canvas = root.querySelector('.runner__canvas'); this.g = this.canvas.getContext('2d');
     this.stage = root.querySelector('.runner__stage'); this.overlay = root.querySelector('[data-overlay]');
+    this.catchHint = root.querySelector('.runner__catch-hint');
     this.fill = root.querySelector('.runner__fill'); this.pct = root.querySelector('.runner__pct');
     this.track = root.querySelector('.runner__track'); this.lifeEls = [...root.querySelectorAll('.runner__life')];
     this.jarEl = root.querySelector('.runner__jar');
@@ -223,9 +254,10 @@ class Runner {
       else if (a === 'replay') { this.story = { step: 0, next: performance.now() + this.storyMs(0) }; this.showOverlay(); }
       else if (a === 'skip') this.endCinema();
       else if (a === 'retry') this.start();
+      else if (a === 'retry-lens') { this.beginLensCatch(true); this.showOverlay(); this.centerView(); }
       else if (a === 'resume') this.resume();
     });
-    if (this.state === 'run' || this.state === 'count' || this.state === 'catch') this.state = 'paused';
+    if (this.state === 'run' || this.state === 'count' || this.state === 'catch') { this.prevState = this.state; this.state = 'paused'; }
     if (this.state === 'cinema') { this.state = 'intro'; this.story = null; }
     this.resize();
     // Al entrar: video de la pista volando → Emilia → Cucho → «¡A correr!»
@@ -237,8 +269,9 @@ class Runner {
     const cv = this.canvas;
     let pid = null, y0 = 0, pending = false, swiping = false, timer = 0;
     cv.addEventListener('pointerdown', (e) => {
-      if (this.state !== 'run') return;
+      if (!this.canJump()) return;
       e.preventDefault(); pid = e.pointerId; y0 = e.clientY; pending = true; swiping = false;
+      if (this.state === 'catch') { pending = false; this.jump(); return; }
       cv.setPointerCapture?.(pid);
       clearTimeout(timer); timer = setTimeout(() => { if (pending) { pending = false; this.jump(); } }, 110);
     });
@@ -277,8 +310,8 @@ class Runner {
     if (!this.canvas?.isConnected) return;
     const tag = document.activeElement?.tagName;
     if (this.state === 'cinema' && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); this.endCinema(); return; }
-    if (e.code === 'KeyP' || e.code === 'Escape') { if (this.state === 'run') { e.preventDefault(); this.pause(); } return; }
-    if (this.state !== 'run') return;
+    if (e.code === 'KeyP' || e.code === 'Escape') { if (this.state === 'run' || this.state === 'catch') { e.preventDefault(); this.pause(); } return; }
+    if (!this.canJump()) return;
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
       if (tag === 'INPUT') return;
       e.preventDefault(); if (!e.repeat) this.jump();
@@ -288,8 +321,10 @@ class Runner {
   }
   onKeyUp(e) { if (e.code === 'ArrowDown' || e.code === 'KeyS') this.slideEnd(); }
 
+  canJump() { return this.state === 'run' || (this.state === 'catch' && this.data.lensCatch && !this.letter.caught); }
+
   jump() {
-    if (this.state !== 'run') return;
+    if (!this.canJump()) return;
     const c = this.cat;
     if (c.slide > 0) { c.slide = 0; c.hold = false; }
     if (c.onGround) {
@@ -320,7 +355,12 @@ class Runner {
     const c = this.data.cinema; if (!c) { this.start(); return; }
     this.state = 'cinema';
     const o = this.overlay; o.hidden = false; o.classList.add('is-cinema');
-    const lines = (c.lines || []).map((l, i) => `<div class="balloon ${l.kind === 'sfx' ? 'balloon--sfx' : ''} ${l.cat ? 'balloon--cat' : ''} balloon--${l.tail || 'down'}" data-line="${i}" style="left:${l.x}%;top:${l.y}%" hidden>${l.who ? `<b>${l.who}</b>` : ''}<span>${l.text}</span></div>`).join('');
+    const lines = (c.lines || []).map((l, i) => {
+      const copy = `${l.who ? `<b>${l.who}</b>` : ''}<span>${l.text}</span>`;
+      const content = l.portrait ? `<img class="balloon__portrait" src="${face(l.portrait, l.mood)}" alt="" width="48" height="54" decoding="async"><div>${copy}</div>` : copy;
+      const portraitClass = l.portrait ? ` balloon--portrait${l.x >= 45 ? ' balloon--portrait-right' : ''}` : '';
+      return `<div class="balloon ${l.kind === 'sfx' ? 'balloon--sfx' : ''} ${l.cat ? 'balloon--cat' : ''} balloon--${l.tail || 'down'}${portraitClass}" data-line="${i}" style="--cinema-x:${l.x}%;top:${l.y}%" hidden>${content}</div>`;
+    }).join('');
     o.innerHTML = `<div class="runner__cinema"><video playsinline muted preload="auto" aria-label="${c.label}"></video>${lines}<p class="sr" aria-live="polite" data-cinema-say></p><button type="button" class="btn btn--small runner__skip" data-runner="skip"><span>Saltar escena</span>${icon('arrow-right', 'ic--trail')}</button></div>`;
     const v = o.querySelector('video');
     v.muted = true;
@@ -360,10 +400,10 @@ class Runner {
   }
 
   pause() {
-    if (this.state !== 'run' && this.state !== 'count') return;
+    if (this.state !== 'run' && this.state !== 'count' && this.state !== 'catch') return;
     this.prevState = this.state; this.state = 'paused'; this.cat.hold = false; this.showOverlay();
   }
-  resume() { this.state = this.prevState === 'count' ? 'count' : 'run'; this.overlay.hidden = true; this.overlay.innerHTML = ''; this.last = 0; this.centerView(); }
+  resume() { this.state = this.prevState || 'run'; this.overlay.hidden = true; this.overlay.innerHTML = ''; this.last = 0; this.centerView(); }
 
   // Al ocultar la tarjeta el escenario se encoge: dejamos marcador, juego y botones a la vista.
   centerView() {
@@ -401,12 +441,14 @@ class Runner {
           <div class="row"><button type="button" class="btn btn--small rstart__link" data-runner="replay">${icon('chat-circle-dots')}<span>Ver la historia</span></button>${d.cinema ? `<button type="button" class="btn btn--small rstart__link" data-runner="cinema">${icon('eye')}<span>Ver la escena</span></button>` : ''}</div></div>`;
       }
     } else if (this.state === 'paused') {
-      o.innerHTML = card(`<h3>Pausa</h3><p>Cucho espera agazapado. La carta también se detuvo.</p><div class="row"><button type="button" class="btn btn--primary btn--lg" data-runner="resume"><span>Continuar</span>${icon('arrow-right', 'ic--trail')}</button><button type="button" class="btn" data-runner="retry">${icon('arrow-counter-clockwise')}<span>Empezar de nuevo</span></button></div>`);
+      o.innerHTML = card(`<h3>Pausa</h3><p>${d.lensCatch ? 'Cucho y el cuervo esperan.' : 'Cucho espera agazapado. La carta también se detuvo.'}</p><div class="row"><button type="button" class="btn btn--primary btn--lg" data-runner="resume"><span>Continuar</span>${icon('arrow-right', 'ic--trail')}</button><button type="button" class="btn" data-runner="retry">${icon('arrow-counter-clockwise')}<span>Empezar de nuevo</span></button></div>`);
     } else if (this.state === 'lost') {
-      o.innerHTML = card(`<h3>${d.lose.title}</h3><p>${d.lose.text}</p><p class="small">Llegaste al ${Math.round(this.progress)} % del camino.</p><button type="button" class="btn btn--gold btn--lg" data-runner="retry">${icon('arrow-counter-clockwise')}<span>Reintentar</span></button>`);
+      o.innerHTML = this.lensPhase === 'missed'
+        ? card(`<h3>¡Por poco!</h3><p>El lente cayó por el borde. Prueba otro salto.</p><button type="button" class="btn btn--gold btn--lg" data-runner="retry-lens">${icon('arrow-counter-clockwise')}<span>Reintentar el salto</span></button>`)
+        : card(`<h3>${d.lose.title}</h3><p>${d.lose.text}</p><p class="small">Llegaste al ${Math.round(this.progress)} % del camino.</p><button type="button" class="btn btn--gold btn--lg" data-runner="retry">${icon('arrow-counter-clockwise')}<span>Reintentar</span></button>`);
     } else if (this.state === 'won') {
       const r = this.result || {};
-      o.innerHTML = card(`<div class="runner__win"><img src="${d.art.win}" alt="Cucho con la carta en la boca" width="194" height="268"><div><h3>${d.win.title}</h3><p>${d.win.text}</p>
+      o.innerHTML = card(`<div class="runner__win"><img src="${d.art.win}" alt="${d.lensCatch ? 'Cucho con el lente ámbar' : 'Cucho con la carta en la boca'}" width="194" height="268"><div><h3>${d.win.title}</h3><p>${d.win.text}</p>
         <p class="runner__stats"><span>${icon('compass')}${Math.round(this.elapsed)} s</span><span>${icon('sparkle')}${this.cookies} galletas</span><span>${icon('paw-print')}${this.hits} choques</span></p>
         ${r.xp ? `<span class="tag tag--good">+${r.xp} XP guardados</span>` : r.charge ? `<span class="tag tag--good">+1 carga de Intuición · ${r.charge}/3</span>` : `<span class="tag">Cargas de Intuición: ${r.charges || 0}/3 (máximo)</span>`}</div></div>
         ${ui.say(d.win.say.who, d.win.say.mood, d.win.say.text)}
@@ -498,7 +540,7 @@ class Runner {
     if (this.state === 'intro' || this.state === 'lost' || this.state === 'won' || this.state === 'cinema') {
       const amb = 0; // fuera de la carrera el escenario queda quieto
       this.dist += amb * dt; c.phase += dt * 2;
-      this.letterFloat(this.state === 'won' ? 100 : 30);
+      if (!this.lensPhase) this.letterFloat(this.state === 'won' ? 100 : 30);
       return;
     }
     if (this.state === 'paused') return;
@@ -557,7 +599,12 @@ class Runner {
         }
       }
       this.letterFloat(this.progress);
-      if (this.progress >= 100 && this.state === 'run') { this.state = 'catch'; this.catchT = 0; c.hold = false; c.slide = 0; }
+      if (this.progress >= 100 && this.state === 'run') {
+        if (this.data.lensCatch) this.beginLensCatch();
+        else { this.state = 'catch'; this.catchT = 0; c.hold = false; c.slide = 0; }
+      }
+    } else if (this.state === 'catch' && this.data.lensCatch) {
+      this.updateLensCatch(dt);
     } else if (this.state === 'catch') {
       this.catchT += dt;
       if (c.onGround && !this.letter.caught && this.catchT > 0.2) { c.vy = -1080; c.onGround = false; c.jumps = 2; this.api.sfx.jump(); }
@@ -569,6 +616,39 @@ class Runner {
         if (grab) { L.caught = true; this.api.sfx.meow(); this.puff(this.art ? this.catX + 40 : L.x, this.art ? c.y - 50 : L.y, 16, 'spark'); }
       }
       if (L.caught && c.onGround && this.catchT > (this.art ? 2.0 : 1.2)) this.finish();
+    }
+  }
+
+  beginLensCatch(retry = false) {
+    this.state = 'catch'; this.catchT = 0; this.lensPhase = 'ready';
+    this.obs = []; this.items = []; this.cat.hold = false; this.cat.slide = 0; this.cat.queueSlide = false;
+    Object.assign(this.letter, { x: this.catX + 74, y: GROUND - 175, rot: 0, caught: false });
+    if (retry) Object.assign(this.cat, { y: GROUND, vy: 0, onGround: true, jumps: 0 });
+    this.lensHint = 'Prepárate: el cuervo va a soltar el lente'; this.api.announce(this.lensHint);
+  }
+
+  updateLensCatch(dt) {
+    this.catchT += dt;
+    if (this.lensPhase === 'caught') {
+      if (this.cat.onGround) this.finish();
+      return;
+    }
+    if (this.catchT < LENS_RELEASE) return;
+    if (this.lensPhase === 'ready') {
+      this.lensPhase = 'fall'; this.lensHint = '¡Salta para atrapar el lente!';
+      this.api.sfx.go(); this.api.announce(this.lensHint);
+    }
+    const time = this.catchT - LENS_RELEASE, lens = this.letter;
+    lens.x = this.catX + 74 - Math.min(22, time * 21);
+    lens.y = GROUND - 175 + 36 * time + 130 * time * time;
+    lens.rot = time * 2;
+    const c = this.cat;
+    if (!c.onGround && Math.abs(lens.x - (this.catX + 36)) < 43 && Math.abs(lens.y - (c.y - 44)) < 24) {
+      this.lensPhase = 'caught'; lens.caught = true; this.lensHint = '';
+      this.api.sfx.meow(); this.puff(lens.x, lens.y, 16, 'spark');
+    } else if (lens.y > GROUND + 14) {
+      this.lensPhase = 'missed'; this.state = 'lost'; this.lensHint = '';
+      this.api.sfx.soft(); this.api.announce('El lente cayó por el borde. Puedes reintentar el salto.'); this.showOverlay();
     }
   }
 
@@ -605,9 +685,28 @@ class Runner {
   drawArtLayers(g, W) {
     const T = this.data.theme, A = this.art;
     g.fillStyle = '#5a3b22'; g.fillRect(-10, GROUND, W + 20, H - GROUND + 10);
-    this.tileImg(A.far, T.far.parallax, 0, H);
+    if (T.far.panoramaFraction) this.drawPanorama(A.far, T.far.panoramaFraction, W);
+    else this.tileImg(A.far, T.far.parallax, 0, H);
     this.tileImg(A.mid, T.mid.parallax, GROUND + 6 - T.mid.height, T.mid.height);
+    g.save(); this.clipRoof(g, W);
     this.tileImg(A.ground, 1, GROUND + T.ground.top, T.ground.height);
+    g.restore();
+  }
+
+  clipRoof(g, W) {
+    if (!this.lensPhase) return;
+    const edge = lerp(W + 16, this.catX + 46, clamp(this.catchT / LENS_RELEASE, 0, 1)), nextRoof = edge + 76;
+    g.beginPath(); g.rect(-16, 0, edge + 16, H + 16); g.rect(nextRoof, 0, W + 16, H + 16); g.clip();
+  }
+
+  drawPanorama(img, sourceFraction, W) {
+    const sourceWidth = img.width * sourceFraction;
+    const margin = 12;
+    const scale = Math.max((W + margin * 2) / sourceWidth, (H + margin * 2) / img.height);
+    const w = sourceWidth * scale, h = img.height * scale;
+    const travel = clamp(this.dist / (this.T.seconds * this.T.maxSpeed), 0, 1);
+    const x = -margin - (w - W - margin * 2) * travel;
+    this.g.drawImage(img, 0, 0, sourceWidth, img.height, x, (H - h) / 2, w, h);
   }
 
   tileImg(img, factor, y, h) {
@@ -616,12 +715,13 @@ class Runner {
   }
 
   drawVectorLayers(g, W) {
-    g.fillStyle = this.sky; g.fillRect(-10, -10, W + 20, GROUND + 10);
+    g.fillStyle = this.sky; g.fillRect(-10, -10, W + 20, H + 10);
     const sun = g.createRadialGradient(W * 0.78, 118, 10, W * 0.78, 118, 90);
     sun.addColorStop(0, 'rgba(255,236,190,0.95)'); sun.addColorStop(0.35, 'rgba(255,214,140,0.5)'); sun.addColorStop(1, 'rgba(255,214,140,0)');
     g.fillStyle = sun; g.beginPath(); g.arc(W * 0.78, 118, 90, 0, Math.PI * 2); g.fill();
     this.tile(this.layers.far, 0.15); this.tile(this.layers.mid, 0.45);
     // Suelo: césped, adoquines y tierra
+    g.save(); this.clipRoof(g, W);
     g.fillStyle = '#4c7a4c'; g.fillRect(-10, GROUND - 2, W + 20, 9);
     g.fillStyle = '#a9804f'; g.fillRect(-10, GROUND + 7, W + 20, 30);
     g.fillStyle = '#7d5a35'; g.fillRect(-10, GROUND + 37, W + 20, H - GROUND);
@@ -632,6 +732,7 @@ class Runner {
     g.fillStyle = 'rgba(60,40,20,0.35)';
     const off2 = this.dist % 70;
     for (let x = -off2; x < W + 70; x += 70) { g.fillRect(x + 10, GROUND + 46, 4, 3); g.fillRect(x + 42, GROUND + 58, 3, 3); }
+    g.restore();
   }
 
   drawItemsAndObstacles(g) {
@@ -650,7 +751,11 @@ class Runner {
   }
 
   drawMap(g, x, y, rot, glow, small = false) {
-    if (!this.art) { drawLetter(g, x, y, rot, this.t, glow); return; }
+    if (!this.art) {
+      if (this.data.lensCatch) this.drawLens(g, x, y, rot, 26);
+      else drawLetter(g, x, y, rot, this.t, glow);
+      return;
+    }
     if (glow) {
       const r = 36 + Math.sin(this.t * 4) * 3, gr = g.createRadialGradient(x, y, 4, x, y, r);
       gr.addColorStop(0, 'rgba(232,184,93,0.55)'); gr.addColorStop(1, 'rgba(232,184,93,0)');
@@ -659,6 +764,35 @@ class Runner {
     const rects = this.data.theme.maps.rects, rc = rects[small ? 0 : Math.floor(this.t * 7) % rects.length];
     const h = small ? 22 : 34, w = (h * rc[2]) / rc[3];
     g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(this.art.maps, rc[0], rc[1], rc[2], rc[3], -w / 2, -h / 2, w, h); g.restore();
+  }
+
+  drawLens(g, x, y, rot, size) {
+    g.save(); g.translate(x, y); g.rotate(rot);
+    if (this.art?.lens) g.drawImage(this.art.lens, -size / 2, -size / 2, size, size);
+    else {
+      g.fillStyle = '#f0ae4b'; g.strokeStyle = '#765020'; g.lineWidth = 3;
+      g.beginPath(); g.ellipse(0, 0, size * 0.38, size * 0.46, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    g.restore();
+  }
+
+  drawLensCatch(g) {
+    const lens = this.letter;
+    if (this.lensPhase === 'ready') {
+      this.drawMap(g, lens.x, lens.y, 0, true);
+      return;
+    }
+    const time = this.catchT - LENS_RELEASE;
+    if (this.art?.crowDrop) {
+      const img = this.art.crowDrop, w = img.width, h = img.height, scale = 0.13;
+      // La pose original incluye un lente abajo a la izquierda. Ese sector se deja fuera al dibujar el cuervo.
+      const top = Math.round(h * 0.82), left = Math.round(w * 0.17);
+      g.save(); g.translate(this.catX + 82 + 165 * time, GROUND - 222 - 95 * time); g.scale(-scale, scale);
+      g.drawImage(img, 0, 0, w, top, 0, 0, w, top);
+      g.drawImage(img, left, top, w - left, h - top, left, top, w - left, h - top);
+      g.restore();
+    }
+    if (this.lensPhase === 'fall') this.drawLens(g, lens.x, lens.y, lens.rot, 38);
   }
 
   catFrame(pose, s) {
@@ -691,7 +825,8 @@ class Runner {
 
   drawWorldTop(g, W, c) {
     // Carta (si no está en la boca de Cucho)
-    if (!this.letter.caught && !(this.art && (this.state === 'catch' || this.state === 'won'))) {
+    if (this.lensPhase) this.drawLensCatch(g);
+    else if (!this.letter.caught && !(this.art && (this.state === 'catch' || this.state === 'won'))) {
       this.drawMap(g, this.letter.x, this.letter.y, this.letter.rot, true);
       if (Math.sin(this.t * 7) > 0.6) drawSparkle(g, this.letter.x + 20, this.letter.y - 16, 5, 0.9);
     }
@@ -704,10 +839,9 @@ class Runner {
     // Cucho
     const blinkInv = c.inv > 0 && !(this.art && c.hurtT > 0) && Math.floor(c.inv * 10) % 2 === 0;
     g.save(); if (blinkInv) g.globalAlpha = 0.35;
-    const pose = this.art && this.state === 'catch' ? 'catch'
-      : this.state === 'catch' && !c.onGround ? 'catch'
-      : this.art && this.state === 'won' ? 'won'
-      : this.art && (this.state === 'lost' || this.state === 'intro' || this.state === 'paused') && this.art.rest ? 'rest'
+    const pose = !this.data.lensCatch && this.state === 'catch' && (this.art || !c.onGround) ? 'catch'
+      : !this.data.lensCatch && this.art && this.state === 'won' ? 'won'
+      : this.art && (this.state === 'lost' || this.state === 'intro' || (this.state === 'paused' && !this.lensPhase)) && this.art.rest ? 'rest'
       : this.art && this.state === 'lost' ? 'dizzy'
       : !c.onGround ? 'jump'
       : c.slide > 0 ? 'slide'
@@ -716,9 +850,9 @@ class Runner {
     const st = { pose, phase: c.phase, vy: c.vy, t: this.t, blink: c.blinkT < 0 };
     if (this.art) this.drawCatSprite(g, this.catX, c.y, pose, st); else drawCat(g, this.catX, c.y, st);
     g.restore();
-    if (this.letter.caught && !this.art) {
-      if (this.art) this.drawMap(g, this.catX + (pose === 'catch' ? 22 : 40), c.y - (pose === 'catch' ? 62 : 34), 0.2, false, true);
-      else drawLetter(g, this.catX + 44 + (pose === 'catch' ? -6 : 0), c.y - 36 - (pose === 'catch' ? 18 : 0), 0.15, this.t, false);
+    if (this.letter.caught) {
+      if (this.data.lensCatch) this.drawLens(g, this.catX + 38, c.y - 43, 0.15, 26);
+      else if (!this.art) drawLetter(g, this.catX + 44 + (pose === 'catch' ? -6 : 0), c.y - 36 - (pose === 'catch' ? 18 : 0), 0.15, this.t, false);
     }
     // Partículas
     this.parts.forEach((p) => {
@@ -785,6 +919,10 @@ class Runner {
   }
 
   hud() {
+    if (this.catchHint && this.catchHint.textContent !== this.lensHint) {
+      this.catchHint.textContent = this.lensHint;
+      this.catchHint.hidden = !this.lensHint;
+    }
     const pct = Math.round(this.progress);
     if (pct !== this.shown.pct) {
       this.shown.pct = pct;
@@ -813,7 +951,7 @@ export default {
   // api: { sfx, ui, announce, reduced, onWin(stats) → { xp } }
   // opts.fresh: se llegó desde otra pestaña → la persecución empieza de cero.
   mount(root, data, api, opts = {}) {
-    if (!game) game = new Runner(api, data);
+    if (game?.data !== data) { game?.destroy(); game = new Runner(api, data); }
     else if (opts.fresh) game.restartIntro();
     game.api = api;
     if (location.search.includes('debug')) window.__a005runner = game; // solo para pruebas automáticas

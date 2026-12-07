@@ -191,7 +191,7 @@ const mission = {
   ending: {
     title: '¡El cuaderno está a salvo!',
     paragraphs: [
-      'Inés lo trasladó al archivo de resguardo para protegerlo de la filtración. Su declaración contradijo el registro, pero la orden de conservación y el objeto recuperado muestran que no fue un robo.',
+      'Inés autorizó el traslado al archivo de resguardo para protegerlo de la filtración, y el encargado lo guardó en el compartimento G2. Su declaración contradijo el registro, pero la orden de conservación y el cuaderno hallado en G2 muestran que no fue un robo.',
       'Emilia le pide a Inés que avise de futuros traslados. Inés reconoce que debió informar al bibliotecario.',
     ],
     secret: { title: 'Secreto 1 descubierto', text: 'Dentro del cuaderno hay una llave dibujada y el código', code: '3196', img: './assets/items/key.webp', alt: 'Llave antigua dibujada en el cuaderno', question: '¿Qué abrirá?' },
@@ -275,9 +275,9 @@ const mission = {
       },
       hints: ['Cuenta las casillas de la tira desde donde esté Cucho: norte es arriba y este es derecha', 'La primera tira avanza desde la entrada A9: tres al norte', 'El destino de una tira es la casilla donde arranca la siguiente: la cadena se comprueba viendo a Cucho caminar'],
       coach: { title: 'Ordenar la ruta', prompts: [
-        ['¿Qué dice cada tira?', 'Cada tira tiene dos partes: desde qué casilla arranca y hacia dónde va (el desplazamiento).'],
+        ['¿Qué dice cada tira?', 'Las tiras indican solo una dirección y una cantidad de casillas, como «tres al norte». No llevan escrita la casilla de partida: Cucho avanza desde donde quedó.'],
         ['¿Cuál va primero?', 'La carpeta admite cualquier orden: coloca tiras y mira a Cucho. Si el paseo no llega a G2, quitas una y reordenas.'],
-        ['Estoy atascada', 'Toma la última tira colocada y mira en qué casilla terminó. Busca la tira que empiece en esa casilla. Si ninguna encaja, la última que pusiste no era la correcta.'],
+        ['Estoy atascada', 'Mira en qué casilla quedó Cucho con la última tira colocada. Prueba otra tira desde ahí y mira a dónde camina: si el paseo se corta, quítala y cambia. El plano es el juez.'],
       ] },
     },
 
@@ -328,7 +328,7 @@ const mission = {
       ],
       texts: { aids: '¿Atascada? Usa una prueba del cuaderno para revelar una letra:', complete: '¡FILTRACIÓN! El agua del techo ponía en peligro el cuaderno. Ahora comprobemos qué pasó.' },
       checks: [
-        { id: 'who', q: '¿Quién trasladó el cuaderno?', opts: ['Mateo, el bibliotecario', 'Inés, la restauradora', 'Vera, la investigadora de mapas'], correct: 1, ok: 'Sí: Inés firmó la orden de conservación.', retry: 'Revisa quién firmó la orden de conservación. Haber visto algo no es lo mismo que hacerlo.' },
+        { id: 'who', q: '¿Quién autorizó el traslado del cuaderno?', opts: ['Mateo, el bibliotecario', 'Inés, la restauradora', 'Vera, la investigadora de mapas'], correct: 1, ok: 'Sí: Inés autorizó el traslado con su orden de conservación; el encargado del archivo lo guardó.', retry: 'Revisa quién firmó la orden de conservación. Haber visto algo no es lo mismo que hacerlo.' },
         { id: 'theft', q: '¿Fue un robo?', opts: ['Sí: Inés mintió, así que lo robó', 'No: lo trasladó para protegerlo del agua'], correct: 1, ok: 'Correcto. Inés se contradijo, y eso era una razón para investigar, no una prueba de robo.', retry: 'Una mentira o una contradicción es una sospecha. ¿Qué dicen la orden y el lugar donde apareció el cuaderno?' },
         { id: 'proofs', q: 'Elige las dos pruebas que lo demuestran', proofs: ['photo', 'log', 'cart', 'note', 'order', 'book'], need: ['order', 'book'], ok: 'Deducción respaldada: la orden explica por qué se movió y el cuaderno recuperado confirma dónde terminó.', wrong: 'Busca una prueba que explique la finalidad (un documento firmado) y otra que confirme dónde terminó el cuaderno.' },
       ],

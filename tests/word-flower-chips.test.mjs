@@ -54,7 +54,7 @@ step('palabra completa: grid 2 columnas y chip de «quién»', () => {
   assert.ok(colA.includes('wf__stage'), 'la flor vive en colA');
   assert.ok(!colA.includes('wf__check'), 'los checks no viven en colA');
   const colB = html.split('wf__colB')[1];
-  assert.ok(colB.includes('¿Quién trasladó') && colB.includes('¿Fue un robo'), 'los checks están en colB');
+  assert.ok(colB.includes('¿Quién autorizó el traslado') && colB.includes('¿Fue un robo'), 'los checks están en colB');
   assert.equal(count(html, /class="wf__chip is-ok"/g), 1);
   assert.ok(html.includes('aria-label="Respuestas confirmadas"'));
   assert.ok(html.includes('role="list"') && html.includes('role="listitem"'));
